@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wanlon 打字页面</title>
+<style>
+  :root { --bg:#f4f6fa; --panel:#fff; --ink:#1d2433; --muted:#667085; --line:#d7deea; --accent:#2b6cb0; --ok:#2f855a; --bad:#c53030; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:18px 24px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { margin:0 0 6px; font-size:20px; }
+  header p { margin:0; color:var(--muted); font-size:13px; line-height:1.6; }
+  main { max-width:1100px; margin:0 auto; padding:20px 24px 60px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:10px; font-size:13px; color:var(--muted); }
+  .toolbar select, .toolbar button { padding:5px 9px; border:1px solid var(--line); border-radius:6px; background:#fff; font-size:13px; color:var(--ink); }
+  .toolbar button { cursor:pointer; }
+  .toolbar button:hover { border-color:var(--accent); color:var(--accent); }
+  .toolbar label { display:inline-flex; align-items:center; gap:6px; }
+  #input { width:100%; min-height:74px; resize:vertical; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font-size:18px; line-height:1.5; font-family:"Consolas","Microsoft YaHei",monospace; }
+  #input:focus { outline:2px solid rgba(43,108,176,.25); border-color:var(--accent); }
+  .samples { margin-top:8px; font-size:12px; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .samples button { padding:3px 8px; border:1px solid var(--line); border-radius:5px; background:#f7f9fc; cursor:pointer; font-size:12px; }
+  .samples button:hover { border-color:var(--accent); color:var(--accent); }
+  .label { margin:16px 0 6px; font-size:13px; color:var(--muted); }
+  #output { min-height:150px; padding:14px 16px; border:1px dashed var(--line); border-radius:8px; background:#fff; display:flex; flex-wrap:wrap; align-items:flex-end; gap:28px; overflow:auto; }
+  #output svg.word { display:block; flex:none; }
+  #output .badword { font-family:Consolas,monospace; font-size:20px; color:var(--bad); padding:4px 8px; border:1px dashed #f0b4b4; border-radius:5px; }
+  #output .numword { font-family:Consolas,monospace; font-size:20px; color:var(--ink); padding:4px 8px; }
+  #parse { margin-top:8px; font-size:12px; color:var(--muted); line-height:1.7; word-break:break-word; }
+  #parse .w { display:inline-block; margin-right:14px; padding:2px 7px; border:1px solid #eef2f8; border-radius:5px; background:#fafbfe; }
+  #parse .err { color:var(--bad); }
+  #parse .tag { color:var(--accent); }
+  .note { font-size:12px; color:var(--muted); line-height:1.7; margin-top:10px; }
+  .note b { color:var(--ink); }
+  #copyState { font-size:12px; color:var(--ok); }
+  .cands { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; min-height:0; }
+  .cands .cand { display:flex; flex-direction:column; align-items:center; gap:0; padding:4px 6px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  .cands .cand:hover { border-color:var(--accent); background:#f0f6ff; }
+  .cands .cand .cl { font-size:10px; color:var(--muted); }
+  .kb { margin-top:10px; display:flex; flex-direction:column; gap:5px; align-items:flex-start; }
+  .kb .krow { display:flex; gap:4px; }
+  .kb button { min-width:30px; height:30px; padding:0 7px; border:1px solid var(--line); border-radius:5px; background:#fff; font-family:ui-monospace,Consolas,monospace; font-size:13px; cursor:pointer; }
+  .kb button:hover { border-color:var(--accent); background:#f0f6ff; }
+  .cands .cand .num { font-size:10px; color:#98a2b3; }
+  .cands .cand .candnum { display:block; font-size:11px; color:#667085; font-family:ui-monospace,Consolas,monospace; }
+  .cands .cand.tone { min-width:40px; }
+  .cands .cand.tone .tn { font-size:16px; font-weight:700; }
+  .label { margin-top:14px; font-size:12px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; }
+  .label .mini { font-size:11px; color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wanlon 打字页面</h1>
+  <p>按字母的读音输入（空格分词；连续输入一个词，不要用空格分隔字母）。例如输入 <b>bab</b> 显示 bet-alef-bet-ra，输入 <b>bal</b> 显示 bet-alef-lesh。</p>
+</header>
+<main>
+  <div class="panel">
+    <div class="toolbar">
+      <label>r 作头音时：<select id="rChoice"><option value="rol">rol（卷舌）</option><option value="resh">resh（弹舌）</option></select></label>
+      <label><input type="checkbox" id="autoRa" checked> 自动补词尾 ra（非 lesh 辅音在词尾/辅音前补 ra）</label>
+      <button id="copyBtn" type="button">复制字形文本</button>
+      <span id="copyState"></span>
+    </div>
+    <textarea id="input" spellcheck="false" placeholder="输入字母读音，例如：bab bal baba la shang"></textarea>
+    <div class="samples">示例：
+      <button type="button" data-fill="bab">bab</button>
+      <button type="button" data-fill="bal">bal</button>
+      <button type="button" data-fill="baba">baba</button>
+      <button type="button" data-fill="la">la</button>
+      <button type="button" data-fill="shang">shang</button>
+      <button type="button" data-fill="bab bal">bab bal</button>
+      <button type="button" data-fill="fadei">fadei</button>
+      <button type="button" data-fill="rien">rien</button>
+      <button type="button" data-fill="wi">wi</button>
+      <button type="button" data-fill="ji">ji</button>
+      <button type="button" data-fill="wv">wv</button>
+      <button type="button" data-fill="nu">nu</button>
+      <button type="button" data-fill="hu">hu</button>
+    </div>
+    <div class="label">输入法候选（QWERTY 输入拉丁读音）<span class="mini" id="candInfo"></span></div>
+    <div id="cands" class="cands"></div>
+    <div id="kb" class="kb"></div>
+    <div class="label">Wanlon 字形输出</div>
+    <div id="output" aria-live="polite"></div>
+    <div class="label">解析结果（字母名，方便核对）</div>
+    <div id="parse"></div>
+    <div class="note">
+      规则：<b>l</b> 在元音前写 lamed，否则写 lesh；
+      输入 <b>r</b> 默认是辅音 rol/resh（可在上面切换）；元音 <b>ra</b> 需用分隔符 <b>'</b> 隔开后输入 r（如 <b>b'r</b>）。词尾/辅音前的非 lesh 辅音会自动补 ra（可关闭）。
+      元音后面的 ra 表示长元音，与元音本体空两格；辅音 r 在韵尾请输入 <b>rr</b>（例如 <b>barr</b> = bet alef rol ra）。
+      读音默认从左到右按最长读音切分；<b>'</b> 处强制断开（例如 <b>iai</b> = ia+i，<b>i'ai</b> = i+a+i；<b>yu</b> = iupasel+upasel，<b>y.u</b> = yid+upasel）。
+      读音约定：<b>y</b> = 元音 iupasel（鱼），<b>y.</b> = 辅音 yid（衣）；<b>e</b> = et（诶），<b>eo</b> = epasel（呃）。
+    </div>
+  </div>
+</main>
+<script>
+var LETTERS = [{"glyph": "alef", "reading": "a", "type": "元音", "class": "a", "cp": "E000"}, {"glyph": "bet", "reading": "b", "type": "辅音", "class": "", "cp": "E001"}, {"glyph": "tsad", "reading": "c", "type": "辅音", "class": "", "cp": "E002"}, {"glyph": "dalet", "reading": "d", "type": "辅音", "class": "", "cp": "E003"}, {"glyph": "omecel", "reading": "o", "type": "元音", "class": "a", "cp": "E004"}, {"glyph": "epasel", "reading": "eo", "type": "元音", "class": "i", "cp": "E005"}, {"glyph": "fesh", "reading": "f", "type": "辅音", "class": "", "cp": "E006"}, {"glyph": "gimeal", "reading": "g", "type": "辅音", "class": "", "cp": "E007"}, {"glyph": "he", "reading": "h", "type": "辅音", "class": "", "cp": "E008"}, {"glyph": "yod", "reading": "i", "type": "元音", "class": "i", "cp": "E009"}, {"glyph": "upasel", "reading": "u", "type": "元音", "class": "u", "cp": "E00A"}, {"glyph": "iupasel", "reading": "y", "type": "元音", "class": "u", "cp": "E00B"}, {"glyph": "ial", "reading": "ia", "type": "元音", "class": "i", "cp": "E00C"}, {"glyph": "ual", "reading": "ua", "type": "元音", "class": "u", "cp": "E00D"}, {"glyph": "omagal", "reading": "uo", "type": "元音", "class": "u", "cp": "E00E"}, {"glyph": "ieh", "reading": "ie", "type": "元音", "class": "i", "cp": "E00F"}, {"glyph": "yed", "reading": "ye", "type": "元音", "class": "u", "cp": "E010"}, {"glyph": "et", "reading": "e", "type": "元音", "class": "a", "cp": "E011"}, {"glyph": "jim", "reading": "j", "type": "辅音", "class": "", "cp": "E012"}, {"glyph": "qu'ap", "reading": "k", "type": "辅音", "class": "", "cp": "E013"}, {"glyph": "lamed", "reading": "l", "type": "辅音", "class": "", "cp": "E014"}, {"glyph": "mul", "reading": "m", "type": "辅音", "class": "", "cp": "E015"}, {"glyph": "nal", "reading": "n", "type": "辅音", "class": "", "cp": "E016"}, {"glyph": "uet", "reading": "ue", "type": "元音", "class": "u", "cp": "E017"}, {"glyph": "eih", "reading": "ei", "type": "元音", "class": "i", "cp": "E018"}, {"glyph": "ueih", "reading": "uei", "type": "元音", "class": "u", "cp": "E019"}, {"glyph": "aw", "reading": "ao", "type": "元音", "class": "a", "cp": "E01A"}, {"glyph": "yaw", "reading": "iao", "type": "元音", "class": "i", "cp": "E01B"}, {"glyph": "ou", "reading": "ou", "type": "元音", "class": "a", "cp": "E01C"}, {"glyph": "you", "reading": "iou", "type": "元音", "class": "i", "cp": "E01D"}, {"glyph": "pel", "reading": "p", "type": "辅音", "class": "", "cp": "E01E"}, {"glyph": "qof", "reading": "q", "type": "辅音", "class": "", "cp": "E01F"}, {"glyph": "rol", "reading": "r", "type": "辅音", "class": "", "cp": "E020"}, {"glyph": "siecam", "reading": "s", "type": "辅音", "class": "", "cp": "E021"}, {"glyph": "taw", "reading": "t", "type": "辅音", "class": "", "cp": "E022"}, {"glyph": "an", "reading": "an", "type": "元音", "class": "a", "cp": "E023"}, {"glyph": "yan", "reading": "ian", "type": "元音", "class": "i", "cp": "E024"}, {"glyph": "uan", "reading": "uan", "type": "元音", "class": "u", "cp": "E025"}, {"glyph": "iuan", "reading": "yan", "type": "元音", "class": "u", "cp": "E026"}, {"glyph": "eyin", "reading": "en", "type": "元音", "class": "i", "cp": "E027"}, {"glyph": "ayin", "reading": "in", "type": "元音", "class": "i", "cp": "E028"}, {"glyph": "uayin", "reading": "un", "type": "元音", "class": "u", "cp": "E029"}, {"glyph": "yayin", "reading": "yun", "type": "元音", "class": "u", "cp": "E02A"}, {"glyph": "awnt", "reading": "ang", "type": "元音", "class": "a", "cp": "E02B"}, {"glyph": "yawnt", "reading": "iang", "type": "元音", "class": "i", "cp": "E02C"}, {"glyph": "uawnt", "reading": "uang", "type": "元音", "class": "u", "cp": "E02D"}, {"glyph": "ewl", "reading": "eng", "type": "元音", "class": "i", "cp": "E02E"}, {"glyph": "yel", "reading": "ing", "type": "元音", "class": "i", "cp": "E02F"}, {"glyph": "uel", "reading": "ung", "type": "元音", "class": "u", "cp": "E030"}, {"glyph": "ol", "reading": "ong", "type": "元音", "class": "a", "cp": "E031"}, {"glyph": "yol", "reading": "iong", "type": "元音", "class": "a", "cp": "E032"}, {"glyph": "val", "reading": "v", "type": "辅音", "class": "", "cp": "E033"}, {"glyph": "wal", "reading": "w", "type": "辅音", "class": "", "cp": "E034"}, {"glyph": "xin", "reading": "x", "type": "辅音", "class": "", "cp": "E035"}, {"glyph": "yid", "reading": "y.", "type": "辅音", "class": "", "cp": "E036"}, {"glyph": "zayin", "reading": "z", "type": "辅音", "class": "", "cp": "E037"}, {"glyph": "thet", "reading": "th", "type": "辅音", "class": "", "cp": "E038"}, {"glyph": "thou", "reading": "dh", "type": "辅音", "class": "", "cp": "E039"}, {"glyph": "shin", "reading": "sh", "type": "辅音", "class": "", "cp": "E03A"}, {"glyph": "chayin", "reading": "ch", "type": "辅音", "class": "", "cp": "E03B"}, {"glyph": "zhad", "reading": "zh", "type": "辅音", "class": "", "cp": "E03C"}, {"glyph": "zur", "reading": "dz", "type": "辅音", "class": "", "cp": "E03D"}, {"glyph": "lesh", "reading": "l", "type": "辅音", "class": "", "cp": "E03E"}, {"glyph": "trol", "reading": "tr", "type": "辅音", "class": "", "cp": "E03F"}, {"glyph": "drol", "reading": "dr", "type": "辅音", "class": "", "cp": "E040"}, {"glyph": "qu'uiac", "reading": "qw", "type": "辅音", "class": "", "cp": "E041"}, {"glyph": "ra", "reading": "r", "type": "元音", "class": "a", "cp": "E042"}, {"glyph": "resh", "reading": "rr", "type": "辅音", "class": "", "cp": "E043"}];
+var STROKES = {"alef":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[500.0,500.0]]],"bet":[[[0.0,0.0],[500.0,0.0]],[[0.0,0.0]]],"tsad":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[200.0,500.0]],[[0.0,500.0]]],"dalet":[[[0.0,700.0],[0.0,0.0]],[[50.0,500.0],[200.0,500.0]],[[0.0,500.0],[100.0,500.0]],[[0.0,700.0],[0.0,650.0]],[[0.0,650.0],[0.0,700.0]]],"omecel":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[500.0,0.0]]],"epasel":[[[300.0,500.0],[300.0,0.0]],[[0.0,800.0],[800.0,0.0]],[[0.0,800.0]]],"fesh":[[[0.0,800.0],[300.0,500.0]],[[0.0,800.0]]],"gimeal":[[[0.0,800.0],[350.0,800.0]],[[0.0,0.0],[200.0,0.0]],[[0.0,0.0]],[[200.0,800.0],[200.0,0.0]],[[0.0,800.0]],[[400.0,800.0]],[[400.0,800.0],[350.0,800.0]]],"he":[[[0.0,500.0],[500.0,0.0]],[[0.0,500.0]]],"yod":[[[300.0,500.0],[300.0,0.0]],[[0.0,800.0],[800.0,0.0]],[[0.0,800.0]],[[800.0,500.0],[800.0,0.0]],[[800.0,500.0]]],"upasel":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[650.0,500.0]],[[0.0,500.0]],[[700.0,0.0]],[[700.0,0.0],[700.0,500.0]],[[700.0,500.0],[550.0,500.0]]],"iupasel":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[700.0,500.0],[700.0,0.0]],[[0.0,500.0]],[[450.0,250.0],[450.0,0.0]],[[450.0,250.0]]],"ial":[[[0.0,800.0],[800.0,0.0]],[[0.0,800.0]],[[300.0,500.0],[300.0,0.0]],[[800.0,50.0],[800.0,500.0]],[[800.0,450.0],[800.0,0.0]],[[800.0,500.0],[1300.0,500.0]]],"ual":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0]],[[0.0,500.0],[700.0,500.0]],[[700.0,500.0],[700.0,0.0]],[[650.0,500.0],[1200.0,500.0]]],"omagal":[[[200.0,500.0],[200.0,0.0]],[[700.0,500.0],[0.0,500.0]],[[700.0,500.0],[1200.0,0.0]],[[700.0,500.0]]],"ieh":[[[300.0,500.0],[300.0,0.0]],[[0.0,800.0],[800.0,0.0]],[[800.0,500.0],[800.0,0.0]],[[0.0,800.0]],[[800.0,500.0]],[[500.0,800.0],[1300.0,0.0]],[[500.0,800.0]]],"yed":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[0.0,500.0]],[[700.0,500.0],[1200.0,0.0]],[[450.0,250.0],[450.0,0.0]],[[450.0,250.0]]],"et":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[500.0,500.0]],[[500.0,500.0],[1000.0,0.0]],[[0.0,500.0]],[[1000.0,0.0],[1000.0,500.0]]],"jim":[[[0.0,500.0],[0.0,-300.0]],[[0.0,-300.0],[600.0,-300.0]],[[0.0,500.0]]],"qu'ap":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0]],[[300.0,500.0],[0.0,0.0]],[[300.0,500.0]]],"lamed":[[[0.0,700.0],[0.0,0.0]],[[0.0,700.0]]],"mul":[[[0.0,500.0],[0.0,0.0]],[[0.0,0.0],[600.0,0.0]],[[300.0,500.0],[300.0,-300.0]],[[0.0,500.0]],[[300.0,500.0]],[[600.0,500.0],[600.0,0.0]],[[600.0,500.0]],[[600.0,500.0],[800.0,500.0]]],"nal":[[[300.0,500.0],[300.0,-300.0]],[[300.0,500.0]],[[0.0,500.0],[300.0,0.0]],[[0.0,500.0]],[[600.0,500.0],[300.0,0.0]],[[600.0,500.0]]],"uet":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[700.0,500.0],[700.0,0.0]],[[700.0,500.0],[1200.0,500.0]],[[1200.0,500.0],[1700.0,0.0]],[[1700.0,500.0],[1700.0,0.0]],[[0.0,500.0]],[[1700.0,500.0]]],"eih":[[[0.0,800.0],[800.0,0.0]],[[0.0,800.0]],[[300.0,500.0],[300.0,0.0]],[[800.0,0.0],[800.0,500.0]],[[800.0,500.0],[1300.0,0.0]],[[1300.0,0.0],[1300.0,500.0]]],"ueih":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[0.0,500.0]],[[700.0,500.0],[700.0,0.0]],[[700.0,500.0],[400.0,800.0]],[[700.0,500.0],[1200.0,0.0]],[[1200.0,0.0],[1200.0,500.0]],[[1200.0,500.0],[1700.0,0.0]],[[1700.0,0.0],[1700.0,500.0]]],"aw":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[500.0,500.0]],[[500.0,450.0],[500.0,0.0]],[[500.0,0.0],[1000.0,0.0]],[[500.0,450.0],[500.0,500.0]],[[0.0,500.0]]],"yaw":[[[0.0,800.0],[800.0,0.0]],[[300.0,500.0],[300.0,0.0]],[[0.0,800.0]],[[800.0,0.0],[800.0,500.0]],[[800.0,500.0],[1300.0,0.0]]],"ou":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[500.0,0.0]],[[500.0,50.0],[500.0,500.0]],[[500.0,500.0],[1000.0,500.0]],[[1000.0,500.0],[1000.0,0.0]],[[500.0,0.0],[500.0,150.0]]],"you":[[[300.0,500.0],[300.0,0.0]],[[300.0,500.0],[0.0,800.0]],[[0.0,800.0],[800.0,0.0]],[[800.0,0.0],[800.0,500.0]],[[800.0,500.0],[1300.0,500.0]],[[1300.0,500.0],[1300.0,0.0]]],"pel":[[[0.0,500.0],[0.0,-300.0]],[[0.0,500.0]]],"qof":[[[0.0,500.0],[800.0,-300.0]],[[0.0,500.0]]],"rol":[[[300.0,500.0],[300.0,0.0]],[[0.0,500.0],[300.0,0.0]],[[0.0,500.0]],[[300.0,500.0]],[[300.0,500.0],[500.0,500.0]]],"siecam":[[[0.0,500.0],[0.0,0.0]],[[0.0,0.0],[300.0,-300.0]],[[0.0,500.0]]],"taw":[[[0.0,500.0]],[[0.0,500.0],[400.0,500.0]],[[200.0,700.0]],[[200.0,700.0],[200.0,0.0]]],"an":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[500.0,500.0]],[[800.0,500.0],[800.0,0.0]],[[500.0,500.0],[800.0,0.0]],[[1100.0,500.0],[800.0,0.0]],[[800.0,500.0]],[[1100.0,500.0]]],"yan":[[[0.0,800.0],[800.0,0.0]],[[0.0,800.0]],[[300.0,500.0],[300.0,0.0]],[[800.0,0.0],[800.0,500.0]],[[800.0,500.0],[1300.0,500.0]],[[1600.0,500.0],[1600.0,0.0]],[[1600.0,500.0]],[[1300.0,500.0],[1600.0,0.0]],[[1900.0,500.0],[1600.0,0.0]],[[1900.0,500.0]]],"uan":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[700.0,500.0],[700.0,0.0]],[[0.0,500.0]],[[700.0,500.0],[1200.0,500.0]],[[1500.0,500.0],[1500.0,0.0]],[[1500.0,500.0]],[[1200.0,500.0],[1500.0,0.0]],[[1500.0,0.0],[1800.0,500.0]]],"iuan":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[0.0,500.0]],[[700.0,500.0],[700.0,0.0]],[[700.0,500.0],[1200.0,500.0]],[[1200.0,500.0]],[[1500.0,500.0],[1500.0,0.0]],[[450.0,250.0],[450.0,0.0]],[[450.0,250.0]],[[1500.0,500.0]],[[1200.0,500.0],[1500.0,0.0]],[[1800.0,500.0],[1500.0,0.0]],[[1800.0,500.0]]],"eyin":[[[0.0,800.0],[800.0,0.0]],[[300.0,500.0],[300.0,0.0]],[[0.0,800.0]],[[800.0,500.0],[800.0,0.0]],[[800.0,500.0]],[[1100.0,500.0],[800.0,0.0]],[[1100.0,500.0]]],"ayin":[[[0.0,800.0],[800.0,0.0]],[[300.0,500.0],[300.0,0.0]],[[800.0,0.0],[800.0,500.0]],[[0.0,800.0]],[[1100.0,500.0],[1100.0,0.0]],[[1100.0,500.0]],[[800.0,500.0],[1100.0,0.0]],[[1100.0,0.0],[1400.0,500.0]]],"uayin":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[600.0,500.0]],[[0.0,500.0]],[[900.0,500.0],[900.0,0.0]],[[900.0,500.0]],[[600.0,500.0],[900.0,0.0]],[[900.0,0.0],[1200.0,500.0]]],"yayin":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[1000.0,500.0]],[[1000.0,500.0]],[[1000.0,500.0],[1000.0,0.0]],[[0.0,500.0]],[[450.0,250.0],[450.0,0.0]],[[450.0,250.0]],[[700.0,500.0],[1000.0,0.0]],[[1000.0,0.0],[1300.0,500.0]]],"awnt":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[800.0,500.0]],[[500.0,500.0]],[[800.0,500.0],[800.0,-300.0]],[[500.0,-300.0],[1100.0,-300.0]],[[500.0,-300.0]],[[800.0,500.0],[1100.0,500.0]],[[500.0,500.0],[800.0,0.0]],[[800.0,0.0],[1100.0,500.0]]],"yawnt":[[[0.0,800.0],[800.0,0.0]],[[0.0,800.0]],[[300.0,500.0],[300.0,0.0]],[[800.0,0.0],[800.0,500.0]],[[800.0,500.0],[1300.0,500.0]],[[1300.0,500.0]],[[1600.0,500.0],[1600.0,-300.0]],[[1300.0,-300.0],[1900.0,-300.0]],[[1300.0,-300.0]],[[1300.0,500.0],[1900.0,500.0]],[[1900.0,500.0],[1600.0,0.0]],[[1600.0,0.0],[1300.0,500.0]]],"uawnt":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[0.0,500.0]],[[700.0,500.0],[700.0,0.0]],[[700.0,500.0],[1200.0,500.0]],[[1500.0,500.0],[1500.0,-300.0]],[[1200.0,-300.0],[1800.0,-300.0]],[[1200.0,-300.0]],[[1200.0,500.0],[1800.0,500.0]],[[1200.0,500.0],[1500.0,0.0]],[[1500.0,0.0],[1800.0,500.0]]],"ewl":[[[0.0,800.0],[800.0,0.0]],[[0.0,800.0]],[[300.0,500.0],[300.0,0.0]],[[800.0,500.0],[800.0,-300.0]],[[1100.0,500.0],[800.0,0.0]],[[300.0,500.0],[1100.0,500.0]],[[500.0,-300.0],[1100.0,-300.0]],[[500.0,-300.0]]],"yel":[[[0.0,800.0],[800.0,0.0]],[[0.0,800.0]],[[300.0,500.0],[300.0,0.0]],[[800.0,0.0],[800.0,500.0]],[[800.0,500.0],[1400.0,500.0]],[[1100.0,500.0],[1100.0,-300.0]],[[800.0,-300.0],[1400.0,-300.0]],[[800.0,-300.0]],[[800.0,500.0],[1100.0,0.0]],[[1100.0,0.0],[1400.0,500.0]]],"uel":[[[200.0,500.0],[200.0,0.0]],[[0.0,500.0],[700.0,500.0]],[[0.0,500.0]],[[1000.0,500.0],[1000.0,-300.0]],[[700.0,-300.0],[1300.0,-300.0]],[[700.0,-300.0]],[[700.0,500.0],[1300.0,500.0]],[[700.0,500.0],[1000.0,0.0]],[[1000.0,0.0],[1300.0,500.0]]],"ol":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[600.0,500.0]],[[300.0,500.0],[300.0,-300.0]],[[0.0,-300.0],[600.0,-300.0]],[[0.0,-300.0]],[[0.0,500.0],[300.0,0.0]],[[600.0,500.0],[300.0,0.0]]],"yol":[[[0.0,250.0],[350.0,250.0]],[[200.0,500.0],[200.0,0.0]],[[0.0,250.0]],[[200.0,500.0],[750.0,500.0]],[[500.0,500.0],[500.0,-300.0]],[[200.0,-300.0],[800.0,-300.0]],[[200.0,-300.0]],[[800.0,500.0]],[[750.0,500.0],[800.0,500.0]],[[200.0,500.0],[500.0,0.0]],[[500.0,0.0],[800.0,500.0]]],"val":[[[0.0,500.0],[0.0,-300.0]],[[0.0,500.0]],[[200.0,500.0],[200.0,0.0]],[[200.0,500.0]]],"wal":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0]],[[200.0,500.0],[200.0,-300.0]],[[200.0,-300.0],[200.0,500.0]],[[400.0,500.0],[400.0,0.0]],[[400.0,0.0],[400.0,500.0]]],"xin":[[[0.0,500.0],[500.0,0.0]],[[0.0,500.0]],[[250.0,250.0],[500.0,500.0]],[[500.0,500.0],[0.0,0.0]]],"yid":[[[0.0,0.0],[500.0,500.0]],[[0.0,0.0],[500.0,0.0]]],"zayin":[[[0.0,800.0],[400.0,800.0]],[[0.0,800.0]],[[200.0,800.0],[200.0,0.0]],[[0.0,0.0],[350.0,0.0]],[[400.0,0.0],[0.0,0.0]],[[400.0,0.0]]],"thet":[[[0.0,800.0],[0.0,0.0]],[[0.0,0.0],[300.0,0.0]],[[0.0,500.0],[300.0,500.0]],[[0.0,800.0],[300.0,800.0]],[[300.0,800.0],[300.0,500.0]],[[0.0,800.0]]],"thou":[[[300.0,800.0],[0.0,500.0]],[[300.0,800.0]],[[0.0,800.0],[300.0,500.0]],[[0.0,800.0]],[[0.0,500.0],[300.0,500.0]],[[0.0,500.0],[0.0,0.0]],[[0.0,0.0],[300.0,0.0]]],"shin":[[[0.0,500.0],[0.0,0.0]],[[0.0,0.0],[300.0,-300.0]],[[0.0,500.0]],[[0.0,700.0]],[[0.0,700.0]],[[0.0,700.0]],[[0.0,700.0]]],"chayin":[[[0.0,500.0],[0.0,0.0]],[[0.0,500.0],[200.0,500.0]],[[0.0,500.0]],[[0.0,700.0]],[[0.0,700.0]]],"zhad":[[[0.0,800.0],[400.0,800.0]],[[0.0,800.0]],[[200.0,800.0],[200.0,0.0]],[[0.0,0.0],[400.0,0.0]],[[0.0,0.0]],[[200.0,1000.0]]],"zur":[[[0.0,500.0],[400.0,500.0]],[[400.0,500.0],[500.0,500.0]],[[500.0,500.0],[0.0,0.0]],[[250.0,250.0],[500.0,0.0]],[[0.0,500.0]]],"lesh":[[[0.0,-300.0],[300.0,0.0]],[[0.0,-300.0]],[[300.0,0.0],[300.0,500.0]],[[300.0,500.0],[600.0,800.0]]],"trol":[[[0.0,500.0],[200.0,500.0]],[[0.0,500.0]],[[200.0,700.0],[200.0,0.0]],[[200.0,700.0]],[[200.0,500.0],[700.0,0.0]],[[700.0,0.0],[700.0,500.0]],[[700.0,500.0],[900.0,500.0]]],"drol":[[[0.0,700.0],[0.0,0.0]],[[0.0,700.0]],[[0.0,500.0],[500.0,0.0]],[[500.0,0.0],[500.0,500.0]],[[500.0,500.0],[700.0,500.0]]],"qu'uiac":[[[0.0,700.0],[0.0,0.0]],[[0.0,0.0],[300.0,0.0]],[[0.0,700.0]],[[300.0,500.0],[300.0,50.0]],[[300.0,50.0],[300.0,0.0]],[[300.0,500.0]],[[300.0,0.0],[600.0,-300.0]]],"ra":[[[0.0,500.0],[0.0,300.0]],[[0.0,500.0]]],"resh":[[[0.0,500.0],[300.0,0.0]],[[0.0,500.0]],[[300.0,500.0],[300.0,0.0]],[[300.0,500.0]],[[300.0,500.0],[600.0,0.0]],[[600.0,0.0],[600.0,500.0]],[[600.0,500.0],[800.0,500.0]]]};
+var RULES = {"onset_dx": {"bet": [0, -300, -200], "tsad": [200, 0, 300], "dalet": [200, 0, 300], "fesh": [300, 100, 100], "gimeal": [400, 200, 200], "he": [500, 200, 300], "jim": [200, 0, 0], "qu'ap": [300, 0, 100], "lamed": [200, 0, 0], "mul": [800, 600, 900], "nal": [600, 300, 400], "pel": [200, 0, 0], "qof": [500, 200, 300], "rol": [500, 300, 600], "siecam": [200, 0, 0], "taw": [400, 200, 500], "val": [400, 200, 200], "wal": [600, 400, 400], "xin": [500, 200, 300], "yid": [500, 200, 300], "zayin": [400, 200, 200], "thet": [300, 0, 300], "thou": [300, 0, 300], "shin": [200, 0, 0], "chayin": [200, 0, 300], "zhad": [400, 200, 200], "zur": [500, 200, 300], "lesh": [-400, -400, -400], "trol": [900, 700, 1000], "drol": [700, 500, 800], "qu'uiac": [500, 300, 300], "resh": [800, 600, 900]}, "ra_dx_override": {"bet": 500}, "zero_gap_pairs": {"alef": ["fesh", "gimeal", "zayin", "zhad"], "ieh": ["nal"]}, "default_vc_gap": 200, "vowel_vowel_gap": {"a": 200, "i": 300, "u": 200}, "vowel_to_ra_gap": 200, "vowel_to_lesh_gap": 200, "lesh_vertical_x": 300, "after_lesh_gap": 300, "top_extend_consonants": ["tsad", "dalet", "rol", "mul", "taw", "chayin", "drol", "resh", "trol"], "top_extend_amount": 100, "jim_tail_min": 600, "word_gap": 300, "ng_vowels": ["ol", "yol", "awnt", "ewl", "yel", "yawnt", "uawnt", "uel"], "vowel_anchor_x": {"yol": 200}, "jim_lesh_shift": 100};
+var TONE_STROKES = {"1": [{"points": [{"x": 150, "y": -100, "w": 200}], "straight": true, "diamond": true}], "2": [{"points": [{"x": 100, "y": -100, "w": 200}], "straight": true, "diamond": true}, {"points": [{"x": 300, "y": -100, "w": 200}], "straight": true, "diamond": true}], "3": [{"points": [{"x": 100, "y": -100, "w": 200}], "straight": true, "diamond": true}, {"points": [{"x": 350, "y": -100, "w": 200}], "straight": true, "diamond": true}, {"points": [{"x": 250, "y": -250, "w": 200}], "straight": true, "diamond": true}], "4": [{"points": [{"x": 0, "y": -500}, {"x": 400, "y": 0}], "straight": true, "leaf": true, "wmax": 100}], "5": [{"points": [{"x": 0, "y": -500}, {"x": 400, "y": 0}], "straight": true, "leaf": true, "wmax": 100}, {"points": [{"x": 150, "y": -350, "w": 180}], "straight": true, "diamond": true}], "6": [{"points": [{"x": 0, "y": -500}, {"x": 400, "y": 0}], "straight": true, "leaf": true, "wmax": 100}, {"points": [{"x": 100, "y": -300, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 250, "y": -300, "w": 180}], "straight": true, "diamond": true}], "7": [{"points": [{"x": 0, "y": -500}, {"x": 400, "y": 0}], "straight": true, "leaf": true, "wmax": 100}, {"points": [{"x": 100, "y": -300, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 300, "y": -300, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 250, "y": -450, "w": 180}], "straight": true, "diamond": true}], "8": [{"points": [{"x": 100, "y": -100, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 300, "y": -100, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 200, "y": -250, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 400, "y": -250, "w": 180}], "straight": true, "diamond": true}], "9": [{"points": [{"x": 0, "y": -500}, {"x": 400, "y": 0}], "straight": true, "leaf": true, "wmax": 100}, {"points": [{"x": 100, "y": -250, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 300, "y": -250, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 250, "y": -400, "w": 180}], "straight": true, "diamond": true}, {"points": [{"x": 450, "y": -400, "w": 180}], "straight": true, "diamond": true}]};
+var TONE_PLACE = {"alef": {"dx": 200, "dy": 0}, "ol": {"dx": 200, "dy": -400},"yol": {"dx": 200, "dy": -400}, "ra": {"dx": 0, "dy": -50}, "omecel": {"dx": 200, "dy": 0}, "yod": {"dx": 300, "dy": 0}, "ial": {"dx": 300, "dy": 0}, "ieh": {"dx": 300, "dy": 0}, "epasel": {"dx": 300, "dy": 0}, "eih": {"dx": 300, "dy": 0}, "yaw": {"dx": 300, "dy": 0}, "you": {"dx": 300, "dy": 0}, "uan": {"dx": 500, "dy": 0}, "ayin": {"dx": 300, "dy": 0}, "ewl": {"dx": 500, "dy": -400}, "yel": {"dx": 300, "dy": 0}, "yawnt": {"dx": 300, "dy": 0}, "uayin": {"dx": 500, "dy": 0}, "iuan": {"dx": 500, "dy": 0}, "yed": {"dx": 500, "dy": 0}, "ual": {"dx": 500, "dy": 0}, "upasel": {"dx": 500, "dy": 0}, "iupasel": {"dx": 500, "dy": 0}, "omagal": {"dx": 500, "dy": 0}, "et": {"dx": 200, "dy": 0}, "ueih": {"dx": 500, "dy": 0}, "yan": {"dx": 300, "dy": 0}, "eyin": {"dx": 300, "dy": 0}, "yayin": {"dx": 500, "dy": 0}, "uawnt": {"dx": 500, "dy": 0}, "uel": {"dx": 500, "dy": 0}, "uet": {"dx": 500, "dy": 0}};
+// 声调避让：只有这两个辅音的墨迹底线会压到声调（bet 底线 y=-35；jim 底线 y=-335，横杠在 -300、笔画宽 70）
+// 规则：若声调最高点高于「底线 - TONE_GAP」，就把它下移到该高度；已经更低的保持原样（只下移、不上移）
+var CLEAR_BOTTOM = {"bet": -35, "jim": -335};
+var TONE_GAP = 10;
+(function () {
+  "use strict";
+  var byGlyph = {}, readingMap = {}, vowelReadings = {}, classOf = {};
+  LETTERS.forEach(function (l) {
+    byGlyph[l.glyph] = l;
+    (readingMap[l.reading] = readingMap[l.reading] || []).push(l.glyph);
+    if (l.type === "元音") { vowelReadings[l.reading] = true; classOf[l.glyph] = l["class"]; }
+  });
+  var readingsSorted = Object.keys(readingMap).sort(function (a, b) { return b.length - a.length; });
+  var zeroGapPairs = RULES.zero_gap_pairs || {};
+  var ngVowels = {};
+  (RULES.ng_vowels || []).forEach(function (g) { ngVowels[g] = true; });
+  // 45° "\" 捺收尾的元音（最右端就是捺的下端，且该 x 处没有竖线）
+  var naVowels = {};
+  Object.keys(classOf).forEach(function (g) {
+    var mx = maxX(g), diag = false, vertAtMx = false;
+    strokes(g).forEach(function (s) {
+      if (s.length < 2) return;
+      var allX = s.every(function (p) { return Math.abs(p[0] - mx) < 0.5; });
+      if (allX && Math.abs(s[0][1] - s[s.length - 1][1]) > 100) vertAtMx = true;
+      for (var j = 0; j < s.length - 1; j++) {
+        var a = s[j], b = s[j + 1];
+        var dx = b[0] - a[0], dy = b[1] - a[1];
+        if (dx > 0 && dy < 0 && Math.abs(dx + dy) < 0.5 &&
+            Math.abs(b[0] - mx) < 0.5 && Math.abs(b[1]) < 0.5) diag = true;
+      }
+    });
+    if (diag && !vertAtMx) naVowels[g] = true;
+  });
+  var topExtend = {};
+  (RULES.top_extend_consonants || []).forEach(function (g) { topExtend[g] = true; });
+  var classIndex = { a: 0, i: 1, u: 2 };
+
+  function tokenizeSegment(word) {
+    var memo = {};
+    function rec(i) {
+      if (i === word.length) return [];
+      if (Object.prototype.hasOwnProperty.call(memo, i)) return memo[i];
+      for (var k = 0; k < readingsSorted.length; k++) {
+        var r = readingsSorted[k];
+        if (word.substr(i, r.length) === r) {
+          var rest = rec(i + r.length);
+          if (rest) {
+            var res = [r].concat(rest);
+            memo[i] = res;
+            return res;
+          }
+        }
+      }
+      memo[i] = null;
+      return null;
+    }
+    return rec(0);
+  }
+  // 默认从左到右按最长读音切分；单引号 ' 处强制断开
+  function tokenize(word) {
+    var segments = word.split("'");
+    var tokens = [], breaks = [];
+    for (var si = 0; si < segments.length; si++) {
+      var seg = segments[si];
+      if (!seg) { if (si < segments.length - 1) breaks.push(tokens.length - 1); continue; }
+      var toks = tokenizeSegment(seg);
+      if (!toks) return null;
+      for (var k = 0; k < toks.length; k++) tokens.push(toks[k]);
+      if (si < segments.length - 1) breaks.push(tokens.length - 1);
+    }
+    var brk = {};
+    breaks.forEach(function (b) { brk[b] = true; });
+    return { tokens: tokens, breaks: brk };
+  }
+
+  function parseWord(word, opts) {
+    var tk = tokenize(word);
+    if (!tk) return { error: "无法按读音分词" };
+    var tokens = tk.tokens, brk = tk.breaks;
+    var letters = [];
+    var tokenLetterIdx = [];
+    var tokenIsVowel = [];
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i];
+      var nextVowel = (i + 1 < tokens.length) && !brk[i] && !!vowelReadings[tokens[i + 1]];
+      var prevVowel = (i > 0) && !brk[i - 1] && !!vowelReadings[tokens[i - 1]];
+      var afterBreak = (i > 0) && !!brk[i - 1];
+      if (t === "l") {
+        if (nextVowel) letters.push("lamed");
+        else if (prevVowel) letters.push("lesh");
+        else letters.push("lamed");
+      } else if (t === "r") {
+        // 默认 r 是辅音 rol/resh（输入 r 就是 r）；元音前也是辅音。
+        // 只有在分隔符（' 或 ,）之后、或跟在别的读音之后才读作元音 ra（如 b'r / br）。
+        if (nextVowel || (i === 0 && !afterBreak)) letters.push(opts.rGlyph);
+        else letters.push("ra");
+      } else {
+        var list = readingMap[t];
+        if (!list || !list.length) return { error: "未知读音 " + t };
+        letters.push(list[0]);
+      }
+      tokenLetterIdx.push(letters.length - 1);
+      tokenIsVowel.push(byGlyph[letters[letters.length - 1]].type === "元音");
+    }
+    // 单位：辅音+元音为一组；落单的辅音/元音各自成组（不跨 ' 断点）
+    var rawUnits = [];
+    var ui = 0;
+    while (ui < tokens.length) {
+      if (!tokenIsVowel[ui] && ui + 1 < tokens.length && tokenIsVowel[ui + 1] && !brk[ui]) {
+        rawUnits.push({ ti: ui, tj: ui + 2, vowelToken: ui + 1 });
+        ui += 2;
+      } else {
+        rawUnits.push({ ti: ui, tj: ui + 1, vowelToken: tokenIsVowel[ui] ? ui : -1 });
+        ui += 1;
+      }
+    }
+    var expanded = [];
+    var oldToNew = [];
+    var autoAfter = {};
+    if (opts.autoRa) {
+      for (var j = 0; j < letters.length; j++) {
+        var g = byGlyph[letters[j]];
+        oldToNew[j] = expanded.length;
+        expanded.push(letters[j]);
+        if (g && g.type === "辅音" && g.glyph !== "lesh") {
+          var nx = letters[j + 1];
+          if (!nx || byGlyph[nx].type !== "元音") {
+            expanded.push("ra");
+            autoAfter[j] = true;
+          }
+        }
+      }
+    } else {
+      for (var k = 0; k < letters.length; k++) { oldToNew[k] = k; expanded.push(letters[k]); }
+    }
+    var units = rawUnits.map(function (ru) {
+      var firstOld = tokenLetterIdx[ru.ti];
+      var lastOld = tokenLetterIdx[ru.tj - 1];
+      var start = oldToNew[firstOld];
+      var stop = oldToNew[lastOld] + (autoAfter[lastOld] ? 2 : 1);
+      var vowelIndex = -1;
+      if (ru.vowelToken >= 0) vowelIndex = oldToNew[tokenLetterIdx[ru.vowelToken]];
+      else if (autoAfter[lastOld]) vowelIndex = oldToNew[lastOld] + 1;
+      return {
+        tokens: tokens.slice(ru.ti, ru.tj),
+        code: tokens.slice(ru.ti, ru.tj).join(""),
+        letterStart: start,
+        letterStop: stop,
+        letters: expanded.slice(start, stop),
+        vowelIndex: vowelIndex,
+        vowelLocal: vowelIndex >= 0 ? vowelIndex - start : -1
+      };
+    });
+    return { letters: expanded, tokens: tokens, units: units };
+  }
+  function strokes(g) { return STROKES[g] || []; }
+  function maxX(g) {
+    var m = -Infinity;
+    strokes(g).forEach(function (s) { s.forEach(function (p) { if (p[0] > m) m = p[0]; }); });
+    return isFinite(m) ? m : 0;
+  }
+  function minX(g) {
+    var m = Infinity;
+    strokes(g).forEach(function (s) { s.forEach(function (p) { if (p[0] < m) m = p[0]; }); });
+    return isFinite(m) ? m : 0;
+  }
+  function anchorY(g) {
+    var mn = minX(g), best = -Infinity;
+    strokes(g).forEach(function (s) {
+      s.forEach(function (p) { if (Math.abs(p[0] - mn) < 0.01 && p[1] > best) best = p[1]; });
+    });
+    return isFinite(best) ? best : 500;
+  }
+  function anchorYFor(g) {
+    if (classOf[g]) return classOf[g] === "i" ? 800 : 500;
+    var y = anchorY(g);
+    return y < 500 ? 500 : y;
+  }
+  function xRightAt(g, y) {
+    var best = -Infinity, found = false;
+    strokes(g).forEach(function (s) {
+      if (s.length === 1) {
+        if (Math.abs(s[0][1] - y) <= 0.5) { best = Math.max(best, s[0][0]); found = true; }
+        return;
+      }
+      for (var i = 0; i < s.length - 1; i++) {
+        var x1 = s[i][0], y1 = s[i][1], x2 = s[i + 1][0], y2 = s[i + 1][1];
+        if (Math.abs(y2 - y1) < 1e-9) {
+          if (Math.abs(y - y1) <= 0.5) { best = Math.max(best, x1, x2); found = true; }
+        } else if (y >= Math.min(y1, y2) - 0.5 && y <= Math.max(y1, y2) + 0.5) {
+          var t = (y - y1) / (y2 - y1);
+          if (t >= 0 && t <= 1) {
+            best = Math.max(best, x1 + (x2 - x1) * t);
+            found = true;
+          }
+        }
+      }
+    });
+    return found ? best : maxX(g);
+  }
+  function rightmostAtY(g, y) {
+    var best = -Infinity, found = false;
+    strokes(g).forEach(function (s) {
+      if (s.length === 1) {
+        if (Math.abs(s[0][1] - y) <= 0.5) { best = Math.max(best, s[0][0]); found = true; }
+        return;
+      }
+      for (var i = 0; i < s.length - 1; i++) {
+        var x1 = s[i][0], y1 = s[i][1], x2 = s[i + 1][0], y2 = s[i + 1][1];
+        if (Math.abs(y2 - y1) < 1e-9) {
+          if (Math.abs(y - y1) <= 0.5) { best = Math.max(best, x1, x2); found = true; }
+        } else if (y >= Math.min(y1, y2) - 0.5 && y <= Math.max(y1, y2) + 0.5) {
+          var t = (y - y1) / (y2 - y1);
+          if (t >= 0 && t <= 1) { best = Math.max(best, x1 + (x2 - x1) * t); found = true; }
+        }
+      }
+    });
+    return found ? best : null;
+  }
+  function lineIntersect(p1, p2, p3, p4) {
+    var x1 = p1[0], y1 = p1[1], x2 = p2[0], y2 = p2[1];
+    var x3 = p3[0], y3 = p3[1], x4 = p4[0], y4 = p4[1];
+    var d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4);
+    if (Math.abs(d) < 1e-9) return null;
+    var a = x1 * y2 - y1 * x2, b = x3 * y4 - y3 * x4;
+    return [(a * (x3 - x4) - (x1 - x2) * b) / d, (a * (y3 - y4) - (y1 - y2) * b) / d];
+  }
+  function ngBottomLeftX(g) {
+    var best = null;
+    strokes(g).forEach(function (s) {
+      if (s.length < 2) return;
+      var ok = s.every(function (p) { return Math.abs(p[1] + 300) <= 0.5; });
+      if (!ok) return;
+      var mn = Infinity, mx = -Infinity;
+      s.forEach(function (p) { if (p[0] < mn) mn = p[0]; if (p[0] > mx) mx = p[0]; });
+      if (mx - mn > 100 && (best === null || mn < best)) best = mn;
+    });
+    return best;
+  }
+  // 元音以 45° "\" 斜线收尾、且斜线右下端就在 maxX（x+y=const=maxX）时，
+  // 后接 qof 使其斜线与元音斜线平行、横向相距 300（“空两格”），qof 原点 = maxX - 800
+  function qofDiagonalOffset(v) {
+    if (classOf[v] == null) return null;
+    var mx = maxX(v), found = false;
+    strokes(v).forEach(function (s) {
+      for (var i = 0; i < s.length - 1; i++) {
+        var a = s[i], b = s[i + 1];
+        var dx = b[0] - a[0], dy = b[1] - a[1];
+        if (dx > 0 && dy < 0 && Math.abs(dx + dy) < 0.5 &&
+            Math.abs(b[0] - mx) < 0.5 && Math.abs(b[1]) < 0.5 && Math.abs(a[1] - dx) < 0.5) found = true;
+      }
+    });
+    return found ? mx - 800 : null;
+  }
+  function onsetDxFor(c, v) {
+    if (v === "ra" && RULES.ra_dx_override && Object.prototype.hasOwnProperty.call(RULES.ra_dx_override, c)) {
+      return RULES.ra_dx_override[c];
+    }
+    var cls = classOf[v];
+    var idx = classIndex[cls];
+    var triple = RULES.onset_dx && RULES.onset_dx[c];
+    if (!triple || idx == null || triple[idx] == null) return 0;
+    return triple[idx];
+  }
+  function axisRight(g) {
+    var best = -Infinity;
+    strokes(g).forEach(function (s) {
+      if (s.length < 2) return;
+      var sameY = true, sameX = true;
+      for (var i = 1; i < s.length; i++) {
+        if (Math.abs(s[i][1] - s[0][1]) > 0.5) sameY = false;
+        if (Math.abs(s[i][0] - s[0][0]) > 0.5) sameX = false;
+      }
+      if (sameY || sameX) s.forEach(function (p) { if (p[0] > best) best = p[0]; });
+    });
+    return isFinite(best) ? best : maxX(g);
+  }
+  var SEG_CACHE = {};
+  function segmentsOf(g) {
+    if (SEG_CACHE[g]) return SEG_CACHE[g];
+    var out = [];
+    strokes(g).forEach(function (s) {
+      for (var i = 0; i < s.length - 1; i++) out.push([s[i][0], s[i][1], s[i + 1][0], s[i + 1][1]]);
+    });
+    SEG_CACHE[g] = out;
+    return out;
+  }
+  function orient2(x1, y1, x2, y2, x3, y3) {
+    return (x2 - x1) * (y3 - y1) - (y2 - y1) * (x3 - x1);
+  }
+  function segBad(x1, y1, x2, y2, x3, y3, x4, y4) {
+    var eps = 1e-7;
+    var o1 = orient2(x1, y1, x2, y2, x3, y3);
+    var o2 = orient2(x1, y1, x2, y2, x4, y4);
+    var o3 = orient2(x3, y3, x4, y4, x1, y1);
+    var o4 = orient2(x3, y3, x4, y4, x2, y2);
+    if (((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps)) &&
+        ((o3 > eps && o4 < -eps) || (o3 < -eps && o4 > eps))) return true;
+    if (Math.abs(o1) < eps && Math.abs(o2) < eps && Math.abs(o3) < eps && Math.abs(o4) < eps) {
+      var dxa = Math.abs(x2 - x1), dya = Math.abs(y2 - y1);
+      var lo1, hi1, lo2, hi2;
+      if (dxa >= dya) {
+        lo1 = Math.min(x1, x2); hi1 = Math.max(x1, x2);
+        lo2 = Math.min(x3, x4); hi2 = Math.max(x3, x4);
+      } else {
+        lo1 = Math.min(y1, y2); hi1 = Math.max(y1, y2);
+        lo2 = Math.min(y3, y4); hi2 = Math.max(y3, y4);
+      }
+      if (Math.min(hi1, hi2) - Math.max(lo1, lo2) > 1) return true;
+    }
+    return false;
+  }
+  function glyphsOverlap(g1, g2, dx) {
+    var s1 = segmentsOf(g1), s2 = segmentsOf(g2);
+    for (var i = 0; i < s1.length; i++) {
+      var a = s1[i];
+      for (var j = 0; j < s2.length; j++) {
+        var b = s2[j];
+        if (segBad(a[0], a[1], a[2], a[3], b[0] + dx, b[1], b[2] + dx, b[3])) return true;
+      }
+    }
+    return false;
+  }
+  function avoidOverlap(g1, g2, base) {
+    var x = base, limit = base + 3000;
+    while (x <= limit && glyphsOverlap(g1, g2, x)) x += 10;
+    return x;
+  }
+  function consonantVowelDx(c, v) {
+    if (c === "bet" && (v === "ol" || v === "yol")) {
+      return maxX("bet") - (RULES.vowel_anchor_x && RULES.vowel_anchor_x[v] != null ? RULES.vowel_anchor_x[v] : 0);
+    }
+    var off2 = onsetDxFor(c, v);
+    if (RULES.vowel_anchor_x && RULES.vowel_anchor_x[v] != null) off2 -= RULES.vowel_anchor_x[v];
+    return off2;
+  }
+  function computeOrigins(letters) {
+    var origins = [0];
+    for (var i = 0; i < letters.length - 1; i++) {
+      var L = letters[i], R = letters[i + 1];
+      var off = 0;
+      if (L === "lesh") {
+        off = maxX("lesh") + (RULES.after_lesh_gap != null ? RULES.after_lesh_gap : 300);
+      } else if (classOf[L] && R === "lesh") {
+        // 元音→lesh：普通元音与 lesh 竖线间空两格；ng 元音（底部有横）使 lesh 竖与元音 ng 竖相距 300；
+        // 若元音前面是 jim（脚下横延伸包住元音），lesh 再右移一格接到 jim 脚
+        var lgap = RULES.vowel_to_lesh_gap != null ? RULES.vowel_to_lesh_gap : 200;
+        var lvx = RULES.lesh_vertical_x != null ? RULES.lesh_vertical_x : 300;
+        var baseLesh = ngVowels[L] ? maxX(L) : (maxX(L) + lgap - lvx); // 普通元音→lesh 2 格；ng 元音再多 1 格（100）使捺端点相交
+        off = avoidOverlap(L, R, baseLesh);
+      } else if (classOf[L] && classOf[R]) {
+        if (R === "ra") {
+          // 元音后面的 ra 与元音本体（最右墨迹）相距两格；捺收尾元音为 0 格
+          var gapR = RULES.vowel_to_ra_gap != null ? RULES.vowel_to_ra_gap : 200;
+          if (naVowels[L]) gapR = 0;
+          off = avoidOverlap(L, R, maxX(L) + gapR);
+        } else {
+          var gapV = (RULES.vowel_vowel_gap && RULES.vowel_vowel_gap[classOf[R]] != null) ? RULES.vowel_vowel_gap[classOf[R]] : 200;
+          // 两个元音之间：从上一个元音的最右墨迹（含捺收尾的斜线端）起空 gapV 格
+          off = avoidOverlap(L, R, maxX(L) + gapV);
+        }
+      } else if (classOf[L] && !classOf[R]) {
+        var pairKey = L + "|" + R;
+        if ((R === "qof" || R === "he") && naVowels[L]) {
+          off = maxX(L) - 200;
+        } else if (R === "fesh") {
+          off = avoidOverlap(L, R, maxX(L));
+        } else if (RULES.vc_pair_dx && RULES.vc_pair_dx[pairKey] != null) {
+          off = RULES.vc_pair_dx[pairKey];
+        } else {
+          var zeroList = zeroGapPairs[L] || [];
+          var gapC = zeroList.indexOf(R) >= 0 ? 0 : (RULES.default_vc_gap != null ? RULES.default_vc_gap : 200);
+          off = avoidOverlap(L, R, maxX(L) + gapC);
+        }
+      } else if (!classOf[L] && classOf[R]) {
+        off = consonantVowelDx(L, R);
+      } else {
+        off = 900;
+      }
+      // 下一字母若是「辅音+元音」音节的辅音，而该元音的最左墨迹会伸到辅音原点左边
+      // （如 bu：b→u 的偏移为 -200，u 左端的小横尖在 b 原点左侧 2 格），
+      // 按音节最左墨迹而不是辅音原点来留间隔，整体右移相应格数。
+      if (!classOf[R] && i + 2 < letters.length && classOf[letters[i + 2]]) {
+        var voff = consonantVowelDx(R, letters[i + 2]);
+        var extLeft = (voff + minX(letters[i + 2]));
+        if (extLeft < 0) off += (-extLeft);
+      }
+      origins.push(origins[i] + off);
+    }
+    return origins;
+  }
+  function copyStrokes(g) {
+    return strokes(g).map(function (s) { return s.map(function (p) { return [p[0], p[1]]; }); });
+  }
+  function extendRightmostHorizontal(arr, y, amount) {
+    var best = null, bestX = -Infinity;
+    arr.forEach(function (s) {
+      if (s.length < 2) return;
+      var ok = true, mx = -Infinity;
+      s.forEach(function (p) { if (Math.abs(p[1] - y) > 0.5) ok = false; if (p[0] > mx) mx = p[0]; });
+      if (ok && mx > bestX) { bestX = mx; best = s; }
+    });
+    if (best) {
+      best.forEach(function (p) { if (Math.abs(p[0] - bestX) < 0.5) p[0] += amount; });
+    }
+  }
+  function extendTailTo(arr, y, targetX) {
+    var best = null, bestX = -Infinity;
+    arr.forEach(function (s) {
+      if (s.length < 2) return;
+      var ok = true, mx = -Infinity;
+      s.forEach(function (p) { if (Math.abs(p[1] - y) > 0.5) ok = false; if (p[0] > mx) mx = p[0]; });
+      if (ok && mx > bestX) { bestX = mx; best = s; }
+    });
+    if (best && targetX >= 0) {
+      best.forEach(function (p) { if (Math.abs(p[0] - bestX) < 0.5) p[0] = targetX; });
+    }
+  }
+  function extendLeftmostHorizontalTo(arr, y, targetX) {
+    var best = null, bestX = Infinity;
+    arr.forEach(function (s) {
+      if (s.length < 2) return;
+      var ok = true, mn = Infinity;
+      s.forEach(function (p) { if (Math.abs(p[1] - y) > 0.5) ok = false; if (p[0] < mn) mn = p[0]; });
+      if (ok && mn < bestX) { bestX = mn; best = s; }
+    });
+    if (best && targetX < bestX) {
+      best.forEach(function (p) { if (Math.abs(p[0] - bestX) < 0.5) p[0] = targetX; });
+    }
+  }
+  function extendVerticalTopTo(arr, xTarget, targetY) {
+    var best = null, bestY = -Infinity;
+    arr.forEach(function (s) {
+      if (s.length < 2) return;
+      var ok = true;
+      s.forEach(function (p) { if (Math.abs(p[0] - xTarget) > 0.5) ok = false; });
+      if (!ok) return;
+      s.forEach(function (p) { if (p[1] > bestY) { bestY = p[1]; best = s; } });
+    });
+    if (best && targetY > bestY) {
+      best.forEach(function (p) { if (Math.abs(p[1] - bestY) < 0.5) p[1] = targetY; });
+    }
+  }
+  function xLeftAtY(g, y) {
+    var best = Infinity, found = false;
+    strokes(g).forEach(function (s) {
+      if (s.length === 1) {
+        if (Math.abs(s[0][1] - y) <= 0.5) { best = Math.min(best, s[0][0]); found = true; }
+        return;
+      }
+      for (var i = 0; i < s.length - 1; i++) {
+        var x1 = s[i][0], y1 = s[i][1], x2 = s[i + 1][0], y2 = s[i + 1][1];
+        if (Math.abs(y2 - y1) < 1e-9) {
+          if (Math.abs(y - y1) <= 0.5) { best = Math.min(best, x1, x2); found = true; }
+        } else if (y >= Math.min(y1, y2) - 0.5 && y <= Math.max(y1, y2) + 0.5) {
+          var t = (y - y1) / (y2 - y1);
+          if (t >= 0 && t <= 1) { best = Math.min(best, x1 + (x2 - x1) * t); found = true; }
+        }
+      }
+    });
+    return found ? best : null;
+  }
+  function hasHorizontalAtY(g, y) {
+    return strokes(g).some(function (s) {
+      if (s.length < 2) return false;
+      return s.every(function (p) { return Math.abs(p[1] - y) <= 0.5; });
+    });
+  }
+  function flattenLeftTarget(prev, originPrev, originCur) {
+    if (!prev || classOf[prev]) return null;
+    if (hasHorizontalAtY(prev, 500)) return null;
+    var left = xLeftAtY(prev, 500);
+    if (left === null) return null;
+    if (Math.abs(left - minX(prev)) > 1) return null;
+    return (originPrev + left) - originCur;
+  }
+  function extendTallVerticalTo(arr, xTarget, targetY) {
+    var best = null, bestLen = -Infinity;
+    arr.forEach(function (s) {
+      if (s.length < 2) return;
+      var ok = true, top = -Infinity, bot = Infinity;
+      s.forEach(function (p) {
+        if (Math.abs(p[0] - xTarget) > 0.5) ok = false;
+        if (p[1] > top) top = p[1];
+        if (p[1] < bot) bot = p[1];
+      });
+      if (!ok) return;
+      if (top >= 650 && top < targetY - 0.5 && (top - bot) > bestLen) {
+        bestLen = top - bot; best = s;
+      }
+    });
+    if (best) {
+      var topY = -Infinity;
+      best.forEach(function (p) { if (p[1] > topY) topY = p[1]; });
+      best.forEach(function (p) { if (Math.abs(p[1] - topY) < 0.5) p[1] = targetY; });
+    }
+  }
+  function leftVerticalX(g) {
+    var best = null;
+    strokes(g).forEach(function (s) {
+      if (s.length < 2) return;
+      var sameX = s.every(function (p) { return Math.abs(p[0] - s[0][0]) <= 0.5; });
+      if (!sameX) return;
+      var minY = Infinity, maxY = -Infinity;
+      s.forEach(function (p) { if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; });
+      if (minY > 0.5 || maxY < 100) return;
+      if (best === null || s[0][0] < best) best = s[0][0];
+    });
+    return best;
+  }
+  function prepareStrokes(letters, origins, i) {
+    var glyph = letters[i];
+    var arr = copyStrokes(glyph);
+    var next = letters[i + 1];
+    var prev = letters[i - 1];
+    // thet/thou/zhad 的底横（y=0）延长到下一个元音的第一根竖（闭合框）
+    if ((glyph === "thet" || glyph === "thou" || glyph === "zhad" || glyph === "zayin") && next && classOf[next]) {
+      var lvx = leftVerticalX(next);
+      if (lvx !== null) {
+        var tgtB = (origins[i + 1] - origins[i]) + lvx;
+        arr.forEach(function (s) {
+          if (s.length >= 2 && s.every(function (p) { return Math.abs(p[1]) <= 0.5; })) {
+            var mxb = -Infinity; s.forEach(function (p) { if (p[0] > mxb) mxb = p[0]; });
+            if (tgtB > mxb) s.forEach(function (p) { if (Math.abs(p[0] - mxb) < 0.5) p[0] = tgtB; });
+          }
+        });
+      }
+    }
+    // yid/zur + u 类元音：把辅音的撇（(0,0)-(500,500) 斜线）上端往左推 200（两格）
+    if ((glyph === "yid" || glyph === "zur") && next && classOf[next] === "u") {
+      arr.forEach(function (s) {
+        if (s.length === 2) {
+          var a00 = Math.abs(s[0][0]) < 0.5 && Math.abs(s[0][1]) < 0.5;
+          var b55 = Math.abs(s[1][0] - 500) < 0.5 && Math.abs(s[1][1] - 500) < 0.5;
+          var b00 = Math.abs(s[1][0]) < 0.5 && Math.abs(s[1][1]) < 0.5;
+          var a55 = Math.abs(s[0][0] - 500) < 0.5 && Math.abs(s[0][1] - 500) < 0.5;
+          if (a00 && b55) s[1][0] = 300;
+          else if (b00 && a55) s[0][0] = 300;
+        }
+      });
+      if (glyph === "zur") {
+        // zur 的捺 (250,250)-(500,0)：沿其直线延长到与撇 (0,0)-(300,500) 相交
+        var inter = lineIntersect([0, 0], [300, 500], [250, 250], [500, 0]);
+        if (inter) {
+          arr.forEach(function (s) {
+            if (s.length === 2) {
+              var A = s[0], B = s[1];
+              var A25 = Math.abs(A[0] - 250) < 0.5 && Math.abs(A[1] - 250) < 0.5;
+              var B50 = Math.abs(B[0] - 500) < 0.5 && Math.abs(B[1]) < 0.5;
+              var B25 = Math.abs(B[0] - 250) < 0.5 && Math.abs(B[1] - 250) < 0.5;
+              var A50 = Math.abs(A[0] - 500) < 0.5 && Math.abs(A[1]) < 0.5;
+              if (A25 && B50) { A[0] = inter[0]; A[1] = inter[1]; }
+              else if (B25 && A50) { B[0] = inter[0]; B[1] = inter[1]; }
+            }
+          });
+        }
+      }
+    }
+    // s/sh (siecam/shin) 与 qw (qu'uiac) 的捺：只对 ong(ol) / iong(yol) 有效，止点放到 ng 底横左端
+    if (next === "ol" || next === "yol") {
+      var nb = ngBottomLeftX(next);
+      if (nb !== null) {
+        var tailStart = (glyph === "qu'uiac") ? 300 : 0;
+        var hasTail = arr.some(function (s) {
+          if (s.length !== 2) return false;
+          var A = s[0], B = s[1];
+          var A0 = Math.abs(A[0] - tailStart) < 0.5 && Math.abs(A[1]) < 0.5;
+          var B33 = Math.abs(B[0] - (tailStart + 300)) < 0.5 && Math.abs(B[1] + 300) < 0.5;
+          var B0 = Math.abs(B[0] - tailStart) < 0.5 && Math.abs(B[1]) < 0.5;
+          var A33 = Math.abs(A[0] - (tailStart + 300)) < 0.5 && Math.abs(A[1] + 300) < 0.5;
+          return (A0 && B33) || (B0 && A33);
+        });
+        if (hasTail) {
+          var target = origins[i + 1] + nb - origins[i];
+          arr.forEach(function (s) {
+            if (s.length === 2) {
+              var A = s[0], B = s[1];
+              var A0 = Math.abs(A[0] - tailStart) < 0.5 && Math.abs(A[1]) < 0.5;
+              var B33 = Math.abs(B[0] - (tailStart + 300)) < 0.5 && Math.abs(B[1] + 300) < 0.5;
+              var B0 = Math.abs(B[0] - tailStart) < 0.5 && Math.abs(B[1]) < 0.5;
+              var A33 = Math.abs(A[0] - (tailStart + 300)) < 0.5 && Math.abs(A[1] + 300) < 0.5;
+              if (A0 && B33) { B[0] = target; B[1] = -300; }
+              else if (B0 && A33) { A[0] = target; A[1] = -300; }
+            }
+          });
+        }
+      }
+    }
+    // iong(yol)：短横（y=250）左端伸缩到抵住前面的辅音（b 后保持默认，不清短）
+    if (glyph === "yol" && prev && !classOf[prev]) {
+      var xr = rightmostAtY(prev, 250);
+      var targetGlobal;
+      if (xr !== null) {
+        targetGlobal = origins[i - 1] + xr + 35; // 短横左端圆帽不越过辅音斜线中心
+      } else {
+        targetGlobal = Math.max(origins[i] + minX(glyph), origins[i - 1] + minX(prev));
+      }
+      var localLeft = targetGlobal - origins[i];
+      if (localLeft <= 350) {
+        arr.forEach(function (s) {
+          if (s.length === 1) {
+            if (Math.abs(s[0][1] - 250) <= 0.5) s[0][0] = localLeft;
+            return;
+          }
+          var ok = s.every(function (p) { return Math.abs(p[1] - 250) <= 0.5; });
+          if (ok) {
+            var mn = Infinity;
+            s.forEach(function (p) { if (p[0] < mn) mn = p[0]; });
+            s.forEach(function (p) { if (Math.abs(p[0] - mn) < 0.5) p[0] = localLeft; });
+          }
+        });
+      }
+    }
+    // consonants without a top horizontal (e.g. he, nal) + u: extend the vowel top bar to the consonant's leftmost top point
+    if (prev && classOf[glyph] === "u") {
+      var flat;
+      if (prev === "val" || prev === "wal") {
+        // v/w + u 类：顶横只接到离 u 最近的竖（辅音靠右的竖），不从最左竖一路连过去
+        var vr = rightmostAtY(prev, 500);
+        flat = (vr !== null) ? (origins[i - 1] + vr - origins[i]) : null;
+      } else {
+        flat = flattenLeftTarget(prev, origins[i - 1], origins[i]);
+      }
+      if (flat !== null) extendLeftmostHorizontalTo(arr, 500, flat);
+    }
+    // lamed/dalet/taw/qu'uiac etc. + i: extend the vertical at the i-head x up one cell to y=800
+    if (next && classOf[next] === "i" && !classOf[glyph]) {
+      var iDx = origins[i + 1] - origins[i];
+      extendTallVerticalTo(arr, iDx, 800);
+    }
+    if (next && classOf[next]) {
+      var ncls = classOf[next];
+      if (topExtend[glyph] && (ncls === "i" || ncls === "u")) {
+        extendRightmostHorizontal(arr, 500, RULES.top_extend_amount != null ? RULES.top_extend_amount : 100);
+      }
+      if (glyph === "jim") {
+        var off = origins[i + 1] - origins[i];
+        var target = off + maxX(next);
+        extendTailTo(arr, -300, target);
+      }
+    }
+    return arr;
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  // ===== 声调记号（菱形点 / 笔画 / 自由笔画）=====
+  var LEAF_SHAPE = [
+    [1.0, 0.0142], [0.9301, -0.0077], [0.8137, -0.0129], [0.754, -0.008],
+    [0.6525, 0.0235], [0.5296, 0.0761], [0.4747, 0.0817], [0.3845, 0.0742],
+    [0.3316, 0.0653], [0.1073, -0.0116], [0.0387, -0.0463], [0.0, -0.0789],
+    [0.1623, -0.0233], [0.2016, 0.0105], [0.2448, 0.0213], [0.3112, 0.0267],
+    [0.363, 0.021], [0.5465, -0.0536], [0.6441, -0.068], [0.7617, -0.0634],
+    [0.8068, -0.0551]
+  ];
+  function leafPolyPub(A, B) {
+    var dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
+    var Dx = dx / L, Dy = dy / L;
+    var Nx = -Dy, Ny = Dx;
+    var q0 = -0.0789, q1 = 0.0142;
+    var out = [];
+    for (var i = 0; i < LEAF_SHAPE.length; i++) {
+      var t = LEAF_SHAPE[i][0], q = LEAF_SHAPE[i][1];
+      var qc = q0 + (q1 - q0) * t;
+      out.push({
+        x: A.x + t * L * Dx + (-(q - qc)) * L * Nx,
+        y: A.y + t * L * Dy + (-(q - qc)) * L * Ny
+      });
+    }
+    return out;
+  }
+  function tonePolysFor(glyph, tone, ox, dyExtra) {
+    var st = TONE_STROKES[String(tone)];
+    if (!st) return [];
+    var pl = (TONE_PLACE[glyph] && TONE_PLACE[glyph]) || { dx: 0, dy: 0 };
+    // tone_place 里的偏移是在 ts+元音 坐标系下保存的；这里换成相对元音本身的偏移
+    var cls = classOf[glyph];
+    var tsad = RULES.onset_dx && RULES.onset_dx["tsad"];
+    var tsadDx = tsad ? (tsad[{ a: 0, i: 1, u: 2 }[cls] || 0] || 0) : 0;
+    var dx = (pl.dx != null ? pl.dx : 0) - tsadDx + ox, dy = (pl.dy != null ? pl.dy : 0) + (dyExtra || 0);
+    var polys = [];
+    st.forEach(function (stroke) {
+      var pts = stroke.points || [];
+      if (stroke.diamond && pts.length) {
+        var p = pts[0], r = Math.max(p.w / 2, 0.5);
+        polys.push([
+          { x: p.x + dx + r, y: p.y + dy }, { x: p.x + dx, y: p.y + dy + r },
+          { x: p.x + dx - r, y: p.y + dy }, { x: p.x + dx, y: p.y + dy - r }
+        ]);
+      } else if (stroke.leaf && pts.length >= 2) {
+        var A = { x: pts[0].x + dx, y: pts[0].y + dy };
+        var B = { x: pts[1].x + dx, y: pts[1].y + dy };
+        polys.push(leafPolyPub(A, B));
+      } else if (pts.length === 1) {
+        var q = pts[0], rr = Math.max(q.w / 2, 0.5);
+        var circ = [];
+        for (var k = 0; k < 16; k++) {
+          var a = k / 16 * Math.PI * 2;
+          circ.push({ x: q.x + dx + rr * Math.cos(a), y: q.y + dy + rr * Math.sin(a) });
+        }
+        polys.push(circ);
+      } else if (pts.length >= 2) {
+        var hw = Math.max((pts[0].w || 70) / 2, 0.5);
+        var pl2 = pts.map(function (q) { return { x: q.x + dx, y: q.y + dy }; });
+        for (var j = 0; j < pl2.length - 1; j++) {
+          var a1 = pl2[j], b1 = pl2[j + 1];
+          var vx = b1.x - a1.x, vy = b1.y - a1.y, L = Math.hypot(vx, vy) || 1;
+          var nx = -vy / L * hw, ny = vx / L * hw;
+          polys.push([{ x: a1.x + nx, y: a1.y + ny }, { x: b1.x + nx, y: b1.y + ny },
+                      { x: b1.x - nx, y: b1.y - ny }, { x: a1.x - nx, y: a1.y - ny }]);
+        }
+      }
+    });
+    return polys;
+  }
+  function renderWord(letters, tone, toneIndex) {
+    var origins = computeOrigins(letters);
+    var instances = [];
+    var mn = Infinity, mx = -Infinity;
+    // 元音本体永不下移；只有「声调」在前接 bet / jim 时下移，让到该辅音底线之下（留 10 单位空隙）
+    for (var i = 0; i < letters.length; i++) {
+      var ss = prepareStrokes(letters, origins, i);
+      var ox = origins[i];
+      var oy = 0;
+      ss.forEach(function (s) {
+        s.forEach(function (p) {
+          var X = p[0] + ox;
+          if (X < mn) mn = X;
+          if (X > mx) mx = X;
+        });
+      });
+      instances.push({ glyph: letters[i], ox: ox, oy: oy, strokes: ss });
+    }
+    if (!isFinite(mn)) return null;
+    var tonePolys = [];
+    var marks = [];
+    if (Array.isArray(tone)) {
+      tone.forEach(function (m) { if (m && m.tone > 0) marks.push(m); });
+    } else if (tone && tone > 0) {
+      marks.push({ tone: tone, index: toneIndex });
+    }
+    marks.forEach(function (m) {
+      var vi = (typeof m.index === "number" && m.index >= 0 && m.index < letters.length) ? m.index : -1;
+      if (vi < 0) {
+        for (var ti = letters.length - 1; ti >= 0; ti--) {
+          if (classOf[letters[ti]] && letters[ti] !== "ra") { vi = ti; break; }
+        }
+      }
+      if (vi < 0) {
+        for (var tj = letters.length - 1; tj >= 0; tj--) { if (classOf[letters[tj]]) { vi = tj; break; } }
+      }
+      if (vi >= 0) {
+        var tglyph = letters[vi];
+        // 声调避让：前接辅音的墨迹底线若会压住声调，就把声调下移到「底线 - 10」处；已低于该位置则不动
+        var extraDy = 0;
+        if (vi > 0 && CLEAR_BOTTOM[letters[vi - 1]] != null) {
+          var probe = tonePolysFor(tglyph, m.tone, origins[vi], 0);
+          var top = null;
+          probe.forEach(function (poly) { poly.forEach(function (p) { if (top === null || p.y > top) top = p.y; }); });
+          if (top !== null) {
+            var target = CLEAR_BOTTOM[letters[vi - 1]] - TONE_GAP;
+            if (top > target) extraDy = target - top;
+          }
+        }
+        var tpolys = tonePolysFor(tglyph, m.tone, origins[vi], extraDy);
+        tpolys.forEach(function (poly) {
+          poly.forEach(function (p) {
+            if (p.x < mn) mn = p.x;
+            if (p.x > mx) mx = p.x;
+          });
+          tonePolys.push(poly);
+        });
+      }
+    });
+    var xPad = 50, yPad = 35;
+    var x0 = mn - xPad, x1 = mx + xPad;
+    var widthUnits = x1 - x0;
+    var yTop = 1100, yBottom = -400;
+    if (tonePolys.length) {
+      tonePolys.forEach(function (poly) {
+        poly.forEach(function (p) { if (p.y < yBottom) yBottom = Math.floor(p.y) - 35; });
+      });
+    }
+    var heightUnits = yTop - yBottom + 2 * yPad;
+    var viewMinY = -(yTop + yPad);
+    var cssH = 150, scale = cssH / heightUnits;
+    var svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", x0 + " " + viewMinY + " " + widthUnits + " " + heightUnits);
+    svg.setAttribute("width", (widthUnits * scale).toFixed(2));
+    svg.setAttribute("height", cssH);
+    svg.setAttribute("preserveAspectRatio", "xMinYMin meet");
+    svg.setAttribute("class", "word");
+    instances.forEach(function (inst) {
+      inst.strokes.forEach(function (s) {
+        if (!s.length) return;
+        if (s.length === 1) {
+          var c = document.createElementNS(NS, "circle");
+          c.setAttribute("cx", s[0][0] + inst.ox);
+          c.setAttribute("cy", -(s[0][1] + inst.oy));
+          c.setAttribute("r", 35);
+          c.setAttribute("fill", "#141a22");
+          svg.appendChild(c);
+        } else {
+          var d = "M " + (s[0][0] + inst.ox) + " " + (-(s[0][1] + inst.oy));
+          for (var j = 1; j < s.length; j++) d += " L " + (s[j][0] + inst.ox) + " " + (-(s[j][1] + inst.oy));
+          var path = document.createElementNS(NS, "path");
+          path.setAttribute("d", d);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", "#141a22");
+          path.setAttribute("stroke-width", "70");
+          path.setAttribute("stroke-linecap", "round");
+          path.setAttribute("stroke-linejoin", "round");
+          svg.appendChild(path);
+        }
+      });
+    });
+    tonePolys.forEach(function (poly) {
+      if (!poly.length) return;
+      var d = "M " + poly[0].x + " " + (-poly[0].y);
+      for (var j = 1; j < poly.length; j++) d += " L " + poly[j].x + " " + (-poly[j].y);
+      d += " Z";
+      var tp = document.createElementNS(NS, "path");
+      tp.setAttribute("d", d);
+      tp.setAttribute("fill", "#141a22");
+      tp.setAttribute("stroke", "none");
+      svg.appendChild(tp);
+    });
+    var pua = letters.map(function (g) { return String.fromCodePoint(parseInt(byGlyph[g].cp, 16)); }).join("");
+    return { svg: svg, pua: pua };
+  }
+  // ===== QWERTY 输入法：按键 + 候选字 =====
+  var SYLLABLES = [];
+  var CONSONANTS = LETTERS.filter(function (l) { return l.type === "辅音"; });
+  var VOWELS = LETTERS.filter(function (l) { return l.type === "元音"; });
+  LETTERS.forEach(function (l) {
+    SYLLABLES.push({ code: l.reading, letters: [l.glyph], label: l.reading, kind: "letter" });
+  });
+  CONSONANTS.forEach(function (c) {
+    VOWELS.forEach(function (v) {
+      if (c.glyph === "lesh") {
+        SYLLABLES.push({ code: v.reading + "l", letters: [v.glyph, "lesh"], label: v.reading + "l", kind: "syll" });
+      } else {
+        SYLLABLES.push({ code: c.reading + v.reading, letters: [c.glyph, v.glyph], label: c.reading + v.reading, kind: "syll" });
+      }
+    });
+  });
+  var SYL_CODE_SET = (function () {
+    var o = {};
+    SYLLABLES.forEach(function (s) { if (s.kind === "syll") o[s.code] = true; });
+    return o;
+  })();
+  // 把已拼完的音节（C+V / 元音+lesh）切走，只返回最后还在拼的部分
+  function currentSegment(tok) {
+    var i = 0;
+    while (i < tok.length) {
+      var found = null;
+      for (var k = tok.length; k > i; k--) {
+        if (SYL_CODE_SET[tok.slice(i, k)]) { found = tok.slice(i, k); break; }
+      }
+      if (!found) break;
+      i += found.length;
+    }
+    return { pre: tok.slice(0, i), seg: tok.slice(i) };
+  }
+  function miniSvg(letters) {
+    var r = renderWord(letters);
+    if (!r) return document.createElement("span");
+    var vb = r.svg.getAttribute("viewBox").split(" ");
+    var ratio = parseFloat(vb[2]) / parseFloat(vb[3]);
+    r.svg.setAttribute("height", "34");
+    r.svg.setAttribute("width", (34 * ratio).toFixed(2));
+    return r.svg;
+  }
+  function renderCandidates() {
+    var box = document.getElementById("cands");
+    var info = document.getElementById("candInfo");
+    box.innerHTML = "";
+    var val = document.getElementById("input").value;
+    var words = val.trim() ? val.trim().split(/\s+/) : [];
+    var qopts = {
+      autoRa: document.getElementById("autoRa").checked,
+      rGlyph: (document.getElementById("rChoice") || {}).value || "rol"
+    };
+    // 声调阶段：同一排按钮显示当前单位的 10 个带声调候选（1-9 声调，0 不标）
+    if (toneStage) {
+      var wT = words[toneStage.wi] || "";
+      var pT = parseWord(wT.toLowerCase(), qopts);
+      var uT = (!pT || pT.error) ? null : pT.units[toneStage.ui];
+      if (!uT) { toneStage = null; lastShown = []; info.textContent = ""; return; }
+      info.textContent = "选声调：1-9 加声调，0 不标";
+      var curT = (unitTones[toneStage.wi] || {})[toneStage.ui] || 0;
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].forEach(function (d) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "cand tone" + (curT === d ? " sel" : "");
+        var num = document.createElement("span");
+        num.className = "tn";
+        num.textContent = String(d);
+        b.appendChild(num);
+        var r = renderWord(uT.letters, [{ tone: d, index: uT.vowelLocal }]);
+        if (r) {
+          var vb = r.svg.getAttribute("viewBox").split(" ");
+          var ratio = parseFloat(vb[2]) / parseFloat(vb[3]);
+          r.svg.setAttribute("height", "34");
+          r.svg.setAttribute("width", (34 * ratio).toFixed(2));
+          b.appendChild(r.svg);
+        }
+        b.addEventListener("click", function () { applyTone(d); });
+        box.appendChild(b);
+      });
+      lastShown = [];
+      return;
+    }
+    // 候选阶段：只看当前词的“下一个单位”（如 bab = ba 单位 + b 单位）
+    var m = val.match(/(\S*)$/);
+    var tokRaw = (m ? m[1] : "").toLowerCase();
+    var tok = tokRaw.replace(/[0-9]/g, "");
+    if (!tok) { curTokenText = null; pendingUnit = 0; allCands = []; lastShown = []; info.textContent = "输入字母查看候选"; return; }
+    if (curTokenText !== tokRaw) {
+      curTokenText = tokRaw;
+      pendingUnit = -1;
+      candPage = 0;
+      toneStage = null;
+      var wi0 = words.length - 1;
+      unitTones[wi0] = {};
+    }
+    var wi = words.length - 1;
+    var p = parseWord(tok, qopts);
+    if (p.error) { lastShown = []; allCands = []; info.textContent = p.error; return; }
+    if (p.units.length === 0) { lastShown = []; allCands = []; info.textContent = "输入字母查看候选"; return; }
+    // 只处理当前正在输入的单位（词的最后一个单位）；前面已经过的单位不再追问
+    if (pendingUnit >= p.units.length) {
+      lastShown = []; allCands = [];
+      info.textContent = "当前单位已完成（继续输入下一个单位，或点击字形修改）";
+      return;
+    }
+    var targetIdx = p.units.length - 1;
+    var u = p.units[targetIdx];
+    u._ui = targetIdx;
+    allCands = [u];
+    var pages = Math.max(1, Math.ceil(allCands.length / 9));
+    if (candPage >= pages) candPage = pages - 1;
+    var start = candPage * 9;
+    lastShown = allCands.slice(start, start + 9);
+    info.textContent = "候选：" + u.code + (pages > 1 ? "（第 " + (candPage + 1) + "/" + pages + " 页，按 + / - 翻页）" : "（按数字或点击选择，然后选声调）");
+    lastShown.forEach(function (u2, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "cand";
+      var num = document.createElement("span");
+      num.className = "candnum";
+      num.textContent = String(i + 1);
+      b.appendChild(num);
+      b.appendChild(miniSvg(u2.letters));
+      var lab = document.createElement("span");
+      lab.className = "cl";
+      lab.textContent = u2.code;
+      b.appendChild(lab);
+      b.addEventListener("click", function () { chooseCandidate(u2, targetIdx); });
+      box.appendChild(b);
+    });
+    if (pages > 1) {
+      ["-", "+"].forEach(function (sign) {
+        var pb = document.createElement("button");
+        pb.type = "button";
+        pb.className = "cand";
+        pb.textContent = sign;
+        pb.addEventListener("click", function () { turnCandPage(sign === "+" ? 1 : -1); });
+        box.appendChild(pb);
+      });
+    }
+  }
+  function turnCandPage(dir) {
+    var pages = Math.max(1, Math.ceil(allCands.length / 9));
+    var np = Math.min(pages - 1, Math.max(0, candPage + dir));
+    if (np !== candPage) {
+      candPage = np;
+      renderCandidates();
+    }
+  }
+  function chooseCandidate(u, ui) {
+    if (typeof ui !== "number") ui = (u && typeof u._ui === "number") ? u._ui : 0;
+    toneStage = { wi: currentWordCount() - 1, ui: ui };
+    candPage = 0;
+    renderCandidates();
+    var inpEl = document.getElementById("input");
+    if (inpEl && inpEl.focus) inpEl.focus();
+  }
+  var KB_ROWS = ["1234567890", "qwertyuiop", "asdfghjkl", "zxcvbnm."];
+  function buildKeyboard() {
+    var kb = document.getElementById("kb");
+    KB_ROWS.forEach(function (row) {
+      var r = document.createElement("div");
+      r.className = "krow";
+      row.split("").forEach(function (ch) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = ch;
+        b.addEventListener("click", function () {
+          if (/^[0-9]$/.test(ch)) {
+            var d = Number(ch);
+            if (toneStage) { applyTone(d); return; }
+            if (lastShown.length > 0) {
+              if (d >= 1 && d <= lastShown.length) chooseCandidate(lastShown[d - 1]);
+              return;
+            }
+          }
+          if ((ch === "+" || ch === "-") && lastShown.length > 0 && !toneStage) {
+            turnCandPage(ch === "+" ? 1 : -1);
+            return;
+          }
+          var inp = document.getElementById("input");
+          inp.value += ch;
+          update();
+          inp.focus();
+        });
+        r.appendChild(b);
+      });
+      kb.appendChild(r);
+    });
+    var last = document.createElement("div");
+    last.className = "krow";
+    [["space", " "], ["回车", "\n"], ["⌫", null], ["'", "'"], ["-", "-"], ["+", "+"]].forEach(function (pair) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = pair[0];
+      if (pair[0] === "space") b.style.minWidth = "180px";
+      b.addEventListener("click", function () {
+        if ((pair[1] === "+" || pair[1] === "-") && lastShown.length > 0 && !toneStage) {
+          turnCandPage(pair[1] === "+" ? 1 : -1);
+          return;
+        }
+        var inp = document.getElementById("input");
+        if (pair[1] === null) inp.value = inp.value.slice(0, -1);
+        else inp.value += pair[1];
+        update();
+        inp.focus();
+      });
+      last.appendChild(b);
+    });
+    kb.appendChild(last);
+  }
+  // ===== 声调：每个单位（如 ba / b）各自选候选再选声调 =====
+  var unitTones = {};      // wi -> { unitIdx: tone }
+  var toneStage = null;    // { wi, ui } 等待选声调的单位
+  var pendingUnit = 0;     // 当前词下一个待确认单位
+  var curTokenText = null;
+  var lastShown = [];      // 当前单位的候选项（当前页）
+  var allCands = [];       // 当前单位的全部候选项
+  var candPage = 0;
+  function currentWordCount() {
+    var text = document.getElementById("input").value;
+    return text.trim() ? text.trim().split(/\s+/).length : 0;
+  }
+  function applyTone(d) {
+    if (!toneStage) return;
+    var wi = toneStage.wi, ui = toneStage.ui;
+    if (!unitTones[wi]) unitTones[wi] = {};
+    if (d === 0) delete unitTones[wi][ui]; else unitTones[wi][ui] = d;
+    toneStage = null;
+    var qoptsNow = {
+      autoRa: document.getElementById("autoRa").checked,
+      rGlyph: (document.getElementById("rChoice") || {}).value || "rol"
+    };
+    var wordsNow = document.getElementById("input").value.trim().split(/\s+/);
+    var parsedNow = wordsNow[wi] ? parseWord(wordsNow[wi].toLowerCase(), qoptsNow) : null;
+    var lenNow = (parsedNow && !parsedNow.error) ? parsedNow.units.length : 0;
+    // 给单位标完声调后先结束本轮候选（包括倒回去修改前面的单位）；
+    // 只有继续输入新字母（tok 变化）时才重新处理新的词尾单位。
+    if (wi === currentWordCount() - 1 && lenNow > 0 && ui === lenNow - 1) {
+      pendingUnit = lenNow;   // 当前词最后一个单位已完成
+    } else {
+      pendingUnit = 9999;     // 改的是前面的单位/词：不要再追问词尾单位
+    }
+    update();
+    renderCandidates();
+    var inpEl2 = document.getElementById("input");
+    if (inpEl2 && inpEl2.focus) inpEl2.focus();
+  }
+  document.addEventListener("keydown", function (e) {
+    if ((e.key === "+" || e.key === "-") && !toneStage && allCands.length > 0) {
+      e.preventDefault();
+      turnCandPage(e.key === "+" ? 1 : -1);
+      return;
+    }
+    if (!/^[0-9]$/.test(e.key)) return;
+    if (toneStage) {
+      e.preventDefault();
+      applyTone(Number(e.key));
+      return;
+    }
+    if (lastShown.length > 0) {
+      e.preventDefault();
+      var d = Number(e.key);
+      if (d >= 1 && d <= lastShown.length) chooseCandidate(lastShown[d - 1]);
+    }
+  });
+  function unitAtCursor() {
+    var inp = document.getElementById("input");
+    var val = inp.value;
+    var pos = inp.selectionStart;
+    if (typeof pos !== "number" || pos >= val.length) return null;
+    var ws = /\s/;
+    var st = pos; while (st > 0 && !ws.test(val[st - 1])) st--;
+    var en = pos; while (en < val.length && !ws.test(val[en])) en++;
+    var token = val.slice(st, en);
+    if (!token) return null;
+    var before = val.slice(0, st).trim();
+    var wi = before ? before.split(/\s+/).length : 0;
+    var qopts2 = {
+      autoRa: document.getElementById("autoRa").checked,
+      rGlyph: (document.getElementById("rChoice") || {}).value || "rol"
+    };
+    var p = parseWord(token.toLowerCase(), qopts2);
+    if (!p || p.error || !p.units || !p.units.length) return null;
+    var off = pos - st;
+    var acc = 0, pick = p.units.length - 1;
+    for (var k = 0; k < p.units.length; k++) {
+      var len = p.units[k].code.length;
+      if (off <= acc + len) { pick = k; break; }
+      acc += len;
+    }
+    return { wi: wi, ui: pick };
+  }
+  // 在输入框里把光标点回某个音节（单位）→ 显示该单位的声调行，可修改
+  document.getElementById("input").addEventListener("click", function () {
+    var hit = unitAtCursor();
+    if (!hit) return;
+    toneStage = { wi: hit.wi, ui: hit.ui };
+    pendingUnit = 9999;
+    renderCandidates();
+  });
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c];
+    });
+  }
+  var lastPua = "";
+  function update() {
+    var text = document.getElementById("input").value;
+    var opts = {
+      autoRa: document.getElementById("autoRa").checked,
+      rGlyph: document.getElementById("rChoice").value
+    };
+    var words = text.trim() ? text.trim().split(/\s+/) : [];
+    var out = document.getElementById("output");
+    out.innerHTML = "";
+    var parseHtml = [];
+    var puaParts = [];
+    words.forEach(function (raw, wi) {
+      var word = raw.toLowerCase();
+      // 纯数字不是读音词：在解析结果里原样显示，但不按读音解析、不报错
+      if (/^[0-9]+$/.test(word)) {
+        parseHtml.push('<span class="w">' + escapeHtml(raw) + "</span>");
+        var numSpan = document.createElement("span");
+        numSpan.className = "numword";
+        numSpan.textContent = raw;
+        out.appendChild(numSpan);
+        return;
+      }
+      var wordDigits = word.replace(/[^0-9]/g, "");
+      var wordLetters = word.replace(/[0-9]/g, "");
+      var leadDigits = (word.match(/^[0-9]*/) || [""])[0];
+      var tailDigits = (word.match(/[0-9]*$/) || [""])[0];
+      var midDigits = wordDigits.slice(leadDigits.length, wordDigits.length - tailDigits.length);
+      var p = parseWord(wordLetters, opts);
+      if (!p.error && (leadDigits || midDigits)) {
+        var ds = document.createElement("span");
+        ds.className = "numword";
+        ds.textContent = leadDigits + midDigits;
+        out.appendChild(ds);
+      }
+      if (p.error) {
+        parseHtml.push('<span class="w err">' + escapeHtml(raw) + "：" + escapeHtml(p.error) + "</span>");
+        var bad = document.createElement("span");
+        bad.className = "badword"; bad.textContent = raw;
+        out.appendChild(bad);
+        return;
+      }
+      var marks = [];
+      var ut = unitTones[wi] || {};
+      p.units.forEach(function (u, ui) {
+        var tv = ut[ui] || 0;
+        if (tv > 0 && u.vowelIndex >= 0) marks.push({ tone: tv, index: u.vowelIndex });
+      });
+      var rendered = renderWord(p.letters, marks);
+      if (rendered) {
+        rendered.svg.style.cursor = "pointer";
+        rendered.svg.setAttribute("title", "点击修改声调");
+        (function (idx2, units2, letters2) {
+          rendered.svg.addEventListener("click", function (ev) {
+            if (!units2 || !units2.length) return;
+            var origins2 = computeOrigins(letters2);
+            var pick = units2.length - 1;
+            if (ev && ev.clientX != null && rendered.svg.getBoundingClientRect) {
+              var rect = rendered.svg.getBoundingClientRect();
+              var vb = rendered.svg.getAttribute("viewBox").split(" ");
+              if (rect.width > 0) {
+                var xSvg = parseFloat(vb[0]) + (ev.clientX - rect.left) * parseFloat(vb[2]) / rect.width;
+                var best = Infinity;
+                units2.forEach(function (un, k) {
+                  var cx = origins2[un.letterStart] + (origins2[un.letterStop - 1] - origins2[un.letterStart]) / 2;
+                  var d2 = Math.abs(xSvg - cx);
+                  if (d2 < best) { best = d2; pick = k; }
+                });
+              }
+            }
+            toneStage = { wi: idx2, ui: pick };
+            pendingUnit = -1;
+            renderCandidates();
+          });
+        })(wi, p.units, p.letters);
+        out.appendChild(rendered.svg);
+        puaParts.push(rendered.pua);
+      }
+      if (tailDigits) {
+        var ts = document.createElement("span");
+        ts.className = "numword";
+        ts.textContent = tailDigits;
+        out.appendChild(ts);
+      }
+      parseHtml.push('<span class="w"><span class="tag">' + escapeHtml(raw) + "</span> → " + escapeHtml(p.letters.join(" ")) + "</span>");
+    });
+    document.getElementById("parse").innerHTML = parseHtml.join("");
+    lastPua = puaParts.join(" ");
+    document.getElementById("copyState").textContent = "";
+    renderCandidates();
+  }
+  document.getElementById("input").addEventListener("input", update);
+  document.getElementById("autoRa").addEventListener("change", update);
+  document.getElementById("rChoice").addEventListener("change", update);
+  document.getElementById("copyBtn").addEventListener("click", function () {
+    if (!lastPua) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lastPua).then(function () {
+        document.getElementById("copyState").textContent = "已复制";
+      }).catch(function () { document.getElementById("copyState").textContent = "复制失败"; });
+    } else {
+      document.getElementById("copyState").textContent = "浏览器不支持自动复制";
+    }
+  });
+  document.querySelectorAll("button[data-fill]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.getElementById("input").value = b.getAttribute("data-fill");
+      update();
+      document.getElementById("input").focus();
+    });
+  });
+  buildKeyboard();
+  document.getElementById("input").value = "bab bal";
+  update();
+})();
+</script>
+</body>
+</html>

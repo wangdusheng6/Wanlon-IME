@@ -1,0 +1,14 @@
+{
+  "family": "Wanlon",
+  "style": "Regular",
+  "upm": 1300,
+  "ascender": 1000,
+  "descender": -300,
+  "x_height": 500,
+  "default_advance": 900,
+  "stroke_width": 70,
+  "grid_step": 50,
+  "mark_gap": 40,
+  "max_marks_per_base": 1,
+  "rime_schema_id": "wanlon"
+}

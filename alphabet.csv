@@ -1,0 +1,78 @@
+glyph,codepoint,advance,letter,form,input,anchor,targets,note
+alef,E000,2400,alef,iso,alef,,,"ÄLEF · Vocalm · /a,ə,e/"
+bet,E001,900,bet,iso,bet,,,BĒT · Bashalm · /b/
+tsad,E002,900,tsad,iso,tsad,,,TSĀD · Bashalm · /ts/
+dalet,E003,900,dalet,iso,dalet,,,DĀLET · Bashalm · /d/
+omecel,E004,2400,omecel,iso,omecel,,,OMĒCEL · Vocalm · /o/
+epasel,E005,2400,epasel,iso,epasel,,,EPĀSEL · Vocalm · /ə/
+fesh,E006,900,fesh,iso,fesh,,,FĒSH · Bashalm · /f/
+gimeal,E007,900,gimeal,iso,gimeal,,,"GĪMEAL · Bashalm · /g,ʒ/"
+he,E008,900,he,iso,he,,,HĒ · Bashalm · /h/
+yod,E009,2400,yod,iso,yod,,,"YŌD · Vocalm · /j,i/"
+upasel,E00A,2400,upasel,iso,upasel,,,"UPĀSEL · Vocalm · /u,w/"
+iupasel,E00B,2400,iupasel,iso,iupasel,,,"IUPĀSEL · Vocalm · /iʊ,ɨ/"
+ial,E00C,2400,ial,iso,ial,,,"IĀL · Vocalm · /iə,ə/"
+ual,E00D,2400,ual,iso,ual,,,"UĀL · Vocalm · /uə,ʊ/"
+omagal,E00E,2400,omagal,iso,omagal,,,OMĀGAL · Vocalm · /uɒ/
+ieh,E00F,2400,ieh,iso,ieh,,,"IĒH · Vocalm · /iə,e,i/"
+yed,E010,2400,yed,iso,yed,,,YĒD · Vocalm · /iʊe/
+et,E011,2400,et,iso,et,,,"ĒT · Vocalm · /e,æ/"
+jim,E012,900,jim,iso,jim,,,"JĪM · Bashalm · /ʒ,j,h/"
+qu'ap,E013,900,qu'ap,iso,qu'ap,,,QU'ĀP · Bashalm · /ɣ/
+lamed,E014,900,lamed,iso,lamed,,,LĀMED · Bashalm · /l/
+mul,E015,900,mul,iso,mul,,,MŪL · Bashalm · /m/
+nal,E016,900,nal,iso,nal,,,NĀL · Bashalm · /n/
+uet,E017,2400,uet,iso,uet,,,"UĒT · Vocalm · /uə,uæ/"
+eih,E018,2400,eih,iso,eih,,,ĒIH · Vocalm · /ei/
+ueih,E019,2400,ueih,iso,ueih,,,UĒIH · Vocalm · /uei/
+aw,E01A,2400,aw,iso,aw,,,"ĀW · Vocalm · /æo,əʊ/"
+yaw,E01B,2400,yaw,iso,yaw,,,YĀW · Vocalm · /iæo/
+ou,E01C,2400,ou,iso,ou,,,ŌU · Vocalm · /ou/
+you,E01D,2400,you,iso,you,,,YŌU · Vocalm · /ioʊ/
+pel,E01E,900,pel,iso,pel,,,PĒL · Bashalm · /p/
+qof,E01F,900,qof,iso,qof,,,"QŌF · Bashalm · /r,ʁ,q/"
+rol,E020,900,rol,iso,rol,,,RŌL · Bashalm · /r/
+siecam,E021,900,siecam,iso,siecam,,,SIĒCAM · Bashalm · /s/
+taw,E022,900,taw,iso,taw,,,TĀW · Bashalm · /t/
+an,E023,2400,an,iso,an,,,"ĀN · Vocalm · /an,en/"
+yan,E024,2400,yan,iso,yan,,,YĀN · Vocalm · /Ian/
+uan,E025,2400,uan,iso,uan,,,UĀN · Vocalm · /uon/
+iuan,E026,2400,iuan,iso,iuan,,,IUĀN · Vocalm · /iuon/
+eyin,E027,2400,eyin,iso,eyin,,,"ĒYIN · Vocalm · /en,ən/"
+ayin,E028,2400,ayin,iso,ayin,,,ĀYIN · Vocalm · /In/
+uayin,E029,2400,uayin,iso,uayin,,,UĀYIN · Vocalm · /un/
+yayin,E02A,2400,yayin,iso,yayin,,,YĀYIN · Vocalm · /IuIv/
+awnt,E02B,2400,awnt,iso,awnt,,,"ĀWNT · Vocalm · /bn,əg/"
+yawnt,E02C,2400,yawnt,iso,yawnt,,,"YĀWNT · Vocalm · /Ibn,əbn,iəg/"
+uawnt,E02D,2400,uawnt,iso,uawnt,,,UĀWNT · Vocalm · /uæŋ/
+ewl,E02E,2400,ewl,iso,ewl,,,ĒWL · Vocalm · /əŋ/
+yel,E02F,2400,yel,iso,yel,,,YĒL · Vocalm · /ɪŋ/
+uel,E030,2400,uel,iso,uel,,,UĒL · Vocalm · /uŋ/
+ol,E031,2400,ol,iso,ol,,,ŌL · Vocalm · /oŋ/
+yol,E032,2400,yol,iso,yol,,,YŌL · Vocalm · /ioŋ/
+val,E033,900,val,iso,val,,,VĀL · Bashalm · /v/
+wal,E034,900,wal,iso,wal,,,WĀL · Bashalm · /w/
+xin,E035,900,xin,iso,xin,,,XĪN · Bashalm · /x/
+yid,E036,900,yid,iso,yid,,,"YĪD · Bashalm · /j,i/"
+zayin,E037,900,zayin,iso,zayin,,,ZĀYIN · Bashalm · /dʒ/
+thet,E038,900,thet,iso,thet,,,"THĒT · Bashalm · /θ,ð,i/"
+thou,E039,900,thou,iso,thou,,,THŌU · Bashalm · /θ/
+shin,E03A,900,shin,iso,shin,,,SHĪN · Bashalm · /ʃ/
+chayin,E03B,900,chayin,iso,chayin,,,CHĀYIN · Bashalm · /tʃ/
+zhad,E03C,900,zhad,iso,zhad,,,ZHĀD · Bashalm · /dʒ/
+zur,E03D,900,zur,iso,zur,,,"ZŪR · Bashalm · /z,i/"
+lesh,E03E,900,lesh,iso,lesh,,,"LĒSH · Bashalm · /ɛ,i/"
+trol,E03F,990,trol,iso,trol,,,"TRŌL · Bashalm · /tʃ,i/"
+drol,E040,900,drol,iso,drol,,,"DRŌL · Bashalm · /dʒ,i/"
+qu'uiac,E041,900,qu'uiac,iso,qu'uiac,,,"QU'UIAC · Bashalm · /ɣw,i/"
+ra,E042,2400,ra,iso,ra,,,RĀ · Vocalm · /r/
+resh,E043,900,resh,iso,resh,,,RĒSH · Bashalm · /ɾ/
+tone1,E044,400,tone1,mark,1,above,,声调 1
+tone2,E045,400,tone2,mark,2,above,,声调 2
+tone3,E046,400,tone3,mark,3,above,,声调 3
+tone4,E047,400,tone4,mark,4,above,,声调 4
+tone5,E048,400,tone5,mark,5,above,,声调 5
+tone6,E049,400,tone6,mark,6,above,,声调 6
+tone7,E04A,400,tone7,mark,7,above,,声调 7
+tone8,E04B,400,tone8,mark,8,above,,声调 8
+tone9,E04C,400,tone9,mark,9,above,,声调 9

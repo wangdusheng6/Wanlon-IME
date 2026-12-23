@@ -1,0 +1,48 @@
+# encoding: utf-8
+# 笃笃猫御用 —— 候选窗外观（真正被读取的名字就是 duducat）
+# 服务端 DuDuCatServer.exe 读取的配置名是 duducat（对应 data\duducat.yaml），
+# 所以用户侧补丁必须是 duducat.custom.yaml；写成 weasel.custom.yaml 只会编译出没人读的 build\weasel.yaml。
+# 颜色顺序为 Weasel 默认的 abgr：8 位 = 0xAABBGGRR，6 位 = 0xBBGGRR（米白 #FBF6EE 写作 0xEEF6FB）。
+patch:
+  "style/color_scheme": "duducat"
+  show_notifications: false
+  show_notifications_when: never
+  "style/display_tray_icon": false
+
+  # 笃笃猫配色：狸花棕文字 / 三花橙高亮 / 米白纸底
+  "preset_color_schemes/duducat/name": "笃笃猫"
+  "preset_color_schemes/duducat/author": "笃笃猫大帝"
+  "preset_color_schemes/duducat/text_color": 0x39556B
+  "preset_color_schemes/duducat/candidate_text_color": 0x1C2733
+  "preset_color_schemes/duducat/label_color": 0x4F7B9A
+  "preset_color_schemes/duducat/comment_text_color": 0x70879C
+  "preset_color_schemes/duducat/back_color": 0xEEF6FB
+  "preset_color_schemes/duducat/candidate_back_color": 0xEEF6FB
+  "preset_color_schemes/duducat/border_color": 0xADC7D9
+  "preset_color_schemes/duducat/shadow_color": 0x33000000
+  "preset_color_schemes/duducat/candidate_shadow_color": 0x00000000
+  "preset_color_schemes/duducat/hilited_text_color": 0x1C2733
+  "preset_color_schemes/duducat/hilited_back_color": 0xCBDFEA
+  "preset_color_schemes/duducat/hilited_shadow_color": 0x00000000
+  "preset_color_schemes/duducat/hilited_candidate_text_color": 0xFFFFFF
+  "preset_color_schemes/duducat/hilited_candidate_back_color": 0x4CA2E8
+  "preset_color_schemes/duducat/hilited_candidate_shadow_color": 0x00000000
+  "preset_color_schemes/duducat/hilited_label_color": 0xFFFFFF
+  "preset_color_schemes/duducat/hilited_comment_text_color": 0xFFFFFF
+  "preset_color_schemes/duducat/nextpage_color": 0x4CA2E8
+  "preset_color_schemes/duducat/prevpage_color": 0xADC7D9
+
+  # 版式：细描边、圆角、软阴影、留白
+  "style/layout/border_width": 2
+  "style/layout/margin_x": 10
+  "style/layout/margin_y": 8
+  "style/layout/spacing": 6
+  "style/layout/candidate_spacing": 6
+  "style/layout/hilite_spacing": 4
+  "style/layout/hilite_padding": 3
+  "style/layout/corner_radius": 8
+  "style/layout/round_corner": 8
+  "style/layout/shadow_radius": 10
+  "style/layout/shadow_offset_x": 0
+  "style/layout/shadow_offset_y": 3
+  "style/layout/min_width": 120

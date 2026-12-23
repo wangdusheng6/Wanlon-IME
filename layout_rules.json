@@ -1,0 +1,218 @@
+{
+  "cell": 100,
+  "note": "Wanlon 字母级连写定位规则。dx 顺序为 [a, i, u]；dy 全为 0。les h 只能作尾音；ra 作静音元音；V→C 间距默认 200，零间距组为 fesh/gimeal/thou/zayin/zhad。",
+  "onset_exclude": [
+    "lesh",
+    "ra"
+  ],
+  "onset_dx": {
+    "bet": [
+      0,
+      -300,
+      -200
+    ],
+    "tsad": [
+      200,
+      0,
+      300
+    ],
+    "dalet": [
+      200,
+      0,
+      300
+    ],
+    "fesh": [
+      300,
+      100,
+      100
+    ],
+    "gimeal": [
+      400,
+      200,
+      200
+    ],
+    "he": [
+      500,
+      200,
+      300
+    ],
+    "jim": [
+      200,
+      0,
+      0
+    ],
+    "qu'ap": [
+      300,
+      0,
+      100
+    ],
+    "lamed": [
+      200,
+      0,
+      0
+    ],
+    "mul": [
+      800,
+      600,
+      900
+    ],
+    "nal": [
+      600,
+      300,
+      400
+    ],
+    "pel": [
+      200,
+      0,
+      0
+    ],
+    "qof": [
+      500,
+      200,
+      300
+    ],
+    "rol": [
+      500,
+      300,
+      600
+    ],
+    "siecam": [
+      200,
+      0,
+      0
+    ],
+    "taw": [
+      400,
+      200,
+      500
+    ],
+    "val": [
+      400,
+      200,
+      200
+    ],
+    "wal": [
+      600,
+      400,
+      400
+    ],
+    "xin": [
+      500,
+      200,
+      300
+    ],
+    "yid": [
+      500,
+      200,
+      300
+    ],
+    "zayin": [
+      400,
+      200,
+      200
+    ],
+    "thet": [
+      300,
+      0,
+      300
+    ],
+    "thou": [
+      300,
+      0,
+      300
+    ],
+    "shin": [
+      200,
+      0,
+      0
+    ],
+    "chayin": [
+      200,
+      0,
+      300
+    ],
+    "zhad": [
+      400,
+      200,
+      200
+    ],
+    "zur": [
+      500,
+      200,
+      300
+    ],
+    "lesh": [
+      -400,
+      -400,
+      -400
+    ],
+    "trol": [
+      900,
+      700,
+      1000
+    ],
+    "drol": [
+      700,
+      500,
+      800
+    ],
+    "qu'uiac": [
+      500,
+      300,
+      300
+    ],
+    "resh": [
+      800,
+      600,
+      900
+    ]
+  },
+  "ra_dx_override": {
+    "bet": 500
+  },
+  "default_vc_gap": 200,
+  "vowel_vowel_gap": {
+    "a": 200,
+    "i": 300,
+    "u": 200
+  },
+  "after_lesh_gap": 300,
+  "vowel_to_ra_gap": 200,
+  "top_extend_consonants": [
+    "tsad",
+    "dalet",
+    "rol",
+    "mul",
+    "taw",
+    "chayin",
+    "drol",
+    "resh",
+    "trol"
+  ],
+  "top_extend_amount": 100,
+  "jim_tail_min": 600,
+  "word_gap": 300,
+  "zero_gap_pairs": {"alef": ["fesh", "gimeal", "zayin", "zhad"],
+    "ieh": [
+      "nal"
+    ]
+  },
+  "vowel_to_lesh_gap": 200,
+  "lesh_vertical_x": 300,
+  "ng_vowels": [
+    "ol",
+    "yol",
+    "awnt",
+    "ewl",
+    "yel",
+    "yawnt",
+    "uawnt",
+    "uel"
+  ],
+  "vowel_anchor_x": {
+    "yol": 200
+  },
+  "jim_lesh_shift": 100,
+  "ng_lesh_mode": "lesh_origin=maxX",
+  "na_vowel_rule": "vowel ends with 45deg na without vertical at maxX"
+}
